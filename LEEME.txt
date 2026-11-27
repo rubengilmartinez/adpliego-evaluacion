@@ -1,0 +1,64 @@
+A.D. PLIEGO · EVALUACIÓN TRIMESTRAL (temporada 2026/27)
+==========================================================
+
+CONTENIDO
+  index.html                     Portada con acceso a las dos apps
+  entrenador/                    App del entrenador (instalable)
+  director/                      Panel del director deportivo (instalable)
+  icons/                         Iconos de las apps
+  modelo_listado_jugadores.csv   Modelo para la carga inicial de jugadores
+
+PUBLICARLA (gratis, unos 5 minutos)
+  Opción A · Netlify Drop
+    1. Entra en https://app.netlify.com/drop (crea una cuenta gratuita).
+    2. Arrastra esta carpeta entera a la página.
+    3. Te da una dirección tipo https://adpliego.netlify.app (puedes cambiar el nombre en Site settings).
+  Opción B · GitHub Pages
+    1. Crea un repositorio, sube el contenido de esta carpeta y activa Pages (Settings → Pages → rama main).
+
+  Tiene que publicarse con https (las dos opciones lo hacen) para que se pueda instalar y funcione sin conexión.
+  Para actualizar la app, vuelve a subir la carpeta: los móviles cogen la versión nueva la siguiente vez que la abren.
+
+PUESTA EN MARCHA
+  1. Director: abre https://TU-DIRECCION/director/ e instálala.
+  2. Gestión → «Copia de seguridad» → «Restaurar copia o datos iniciales»: carga ADPliego_datos_iniciales_2026-27.json.
+     Cada jugador tiene un ID fijo (J0001, J0002...) que no cambia aunque cambie de equipo.
+  3. Gestión → «Plantillas para entrenadores»: un botón por entrenador (cada equipo tiene dos). Se abre WhatsApp con su mensaje personal.
+  4. Entrenador: abre el enlace, instala la app, ábrela desde el icono y pega el mensaje.
+     Solo ve a sus jugadores. Valora 1-4 cada indicador y toca «Enviar CSV del trimestre».
+  5. Director: guarda los CSV que llegan por WhatsApp y súbelos en «Importar CSV».
+     Si un entrenador reenvía, la ficha del jugador en ese trimestre se sustituye por la nueva.
+  6. Exporta una copia de seguridad (Gestión → Copia de seguridad) después de cada importación.
+
+SEGURIDAD DE LOS DATOS (protocolo recomendado)
+  Dónde está cada dato
+    - Entrenador: en su móvil, hasta que envía el CSV. Cada CSV que envía queda además en el chat de WhatsApp.
+    - Director: en el navegador del dispositivo donde usa el panel. No hay servidor ni nube.
+  Rutina del entrenador
+    1. Instalar la app en la pantalla de inicio (en iPhone es imprescindible: si no, Safari puede borrar los datos a los 7 días).
+    2. Enviar el CSV al terminar cada sesión de evaluación y siempre al cerrar el trimestre.
+    3. Si pierde el móvil o borra la app: cargar su plantilla y usar Menú → «Recuperar valoraciones desde un CSV enviado».
+  Rutina del director
+    1. Después de CADA importación: Gestión → «Exportar copia (.json)» y guardarla en el correo o la nube. El panel muestra un aviso
+       amarillo mientras haya cambios sin copiar.
+    2. No borrar los CSV de WhatsApp hasta cerrar la temporada: con ellos se pueden reconstruir todas las evaluaciones.
+    3. Usar siempre el mismo dispositivo y navegador para el panel.
+  Cambios de jugadores
+    - Altas, bajas y cambios de equipo se hacen siempre editando al jugador (mantiene su ID). Nunca crear otro con el mismo nombre.
+    - Las fichas de quien se da de baja o cambia de equipo se consultan en la sección «Bajas» de su antiguo equipo.
+    - Tras cualquier cambio, reenviar la plantilla al entrenador (aviso «Reenviar»). El entrenador la carga encima de la anterior:
+      sus valoraciones NO se pierden; quien sale de su equipo pasa a «Fuera de tu plantilla» y se sigue enviando en su CSV.
+  Qué protege el panel automáticamente
+    - Instantánea previa (las 3 últimas) antes de importar, restaurar, mover jugadores o borrar: Gestión → «Recuperar un estado anterior».
+    - Un CSV más antiguo que la ficha ya guardada no la pisa. Si un CSV trae menos indicadores que la ficha guardada, avisa.
+    - Cargar los datos iniciales con evaluaciones ya importadas conserva las fichas.
+    - Avisa si se intenta crear un jugador con un nombre que ya existe.
+
+FORMATO DEL CSV (una fila por jugador)
+  temporada;trimestre;equipo_id;equipo;evaluador_id;evaluador;jugador_id;jugador;modalidad;fecha;A1..A5;B1..B4;C1..C4;D1..D4;obs_A1..obs_D4
+  Separador punto y coma, UTF-8 con BOM: se abre directamente en Excel en español.
+
+DATOS Y PRIVACIDAD
+  No hay servidor ni base de datos: los datos se guardan solo en el móvil del entrenador y en el
+  navegador del director. Los CSV contienen nombres de menores: compártelos solo con el director
+  y borra los archivos de los chats cuando ya estén importados.

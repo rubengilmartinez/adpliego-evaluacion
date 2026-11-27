@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111110">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ADP Director">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/director-192.png">
+<link rel="apple-touch-icon" href="../icons/director-180.png">
+<title>ADP Director</title>
+<style>
+/* VOICE: mesa de trabajo del director, sobria y precisa, como la sección de gráficos de un buen diario;
+   IDEA: el cuaderno de seguimiento del club: equipos → jugador → trimestre;
+   PICTURE: las propias gráficas de evolución y los mapas de calor por indicador;
+   COLOUR/TYPE: negro y amarillo del club en el marco, paleta de datos validada dentro; sans del sistema;
+   LAYOUT: cabecera negra, pestañas, contenido a 1180px, rejillas que se apilan en móvil */
+:root{
+  --amarillo:#f2c200;--amarillo-2:#ffe27a;--tinta:#111110;--tinta-2:#52514e;--tenue:#898781;
+  --fondo:#f4f3ef;--sup:#ffffff;--linea:#e1e0d9;--linea-2:#c3c2b7;--ok:#006300;--alerta:#9a5b00;
+  --r:14px;color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;border:1px solid var(--linea-2);border-radius:10px;padding:10px 12px;background:#fff;width:100%}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:3px solid #2a78d6;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--linea-2);background:#fff;font-weight:600;cursor:pointer;text-decoration:none;color:var(--tinta)}
+.btn.prim{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.btn.amar{background:var(--amarillo);border-color:var(--amarillo);color:var(--tinta)}
+.btn.peligro{color:#b42318;border-color:#f0b4ae}
+.btn.ancho{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+.tarjeta{background:var(--sup);border-radius:var(--r);border:1px solid var(--linea)}
+.nota{font-size:14px;color:var(--tinta-2)}
+.etq{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#efeee9;color:var(--tinta-2);white-space:nowrap}
+.etq.ok{background:#e3f1e3;color:var(--ok)}
+.etq.medio{background:#fff3cf;color:var(--alerta)}
+.seg{display:inline-flex;background:#e9e8e2;border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;min-height:38px;min-width:52px;padding:0 12px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--tinta-2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.4;cursor:default}
+#aviso{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#aviso.ver{opacity:1;transform:translate(-50%,0)}
+.modal-fondo{position:fixed;inset:0;background:rgba(17,17,16,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+.modal h2{font-size:20px;margin-bottom:10px}
+.modal-cuerpo{display:grid;gap:12px}
+.modal-cuerpo label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--tinta-2)}
+.modal-botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal-botones .btn{flex:1 1 140px}
+@media(min-width:700px){.modal-fondo{align-items:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.cab{background:var(--tinta);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(18px,4vw) 0}
+.cab .in{max-width:1180px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:14px}
+.marca{font-weight:800;font-size:22px;letter-spacing:.01em}
+.marca span{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--amarillo);margin-right:8px}
+.cab .sub{font-size:14px;color:#c3c2b7}
+.tabs{background:var(--tinta);position:sticky;top:0;z-index:20;padding:0 max(10px,4vw)}
+.tabs .in{max-width:1180px;margin:0 auto;display:flex;gap:4px;overflow-x:auto}
+.tabs a{color:#c3c2b7;text-decoration:none;font-weight:600;padding:12px 14px;border-bottom:3px solid transparent;white-space:nowrap;min-height:46px}
+.tabs a[aria-current=page]{color:#fff;border-color:var(--amarillo)}
+main{max-width:1180px;margin:0 auto;padding:20px max(16px,4vw) calc(60px + env(safe-area-inset-bottom))}
+.demo{background:#fff3cf;border:1px solid #f4d77a;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;font-size:14px}
+.tit{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.tit h1{font-size:clamp(26px,4vw,36px)}
+.tit p{margin:4px 0 0;color:var(--tinta-2)}
+.migas{background:none;border:0;padding:6px 0;color:var(--tinta-2);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;min-height:36px}
+.rej{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.eq{padding:16px;display:grid;gap:10px;cursor:pointer;text-align:left;width:100%;font:inherit}
+.eq:hover{border-color:var(--linea-2)}
+.eq h2{font-size:20px}
+.eq .meta{font-size:14px;color:var(--tinta-2)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.mini{display:grid;gap:5px}
+.mini div{display:grid;grid-template-columns:76px minmax(0,1fr) 28px;align-items:center;gap:8px;font-size:13px;color:var(--tinta-2)}
+.mini .pista{height:8px;background:#efeee9;border-radius:99px;overflow:hidden}
+.mini .pista i{display:block;height:100%;border-radius:0 4px 4px 0}
+.mini b{font-variant-numeric:tabular-nums;color:var(--tinta);text-align:right;font-weight:600}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:18px}
+.tile{padding:14px 16px}
+.tile .l{font-size:14px;color:var(--tinta-2);display:flex;align-items:center;gap:8px}
+.tile .l i{width:10px;height:10px;border-radius:3px;flex:none}
+.tile .v{font-size:34px;font-weight:650;line-height:1.1;margin-top:4px}
+.tile .d{font-size:13px;color:var(--tinta-2)}
+.tile .d.sube{color:var(--ok);font-weight:600}
+.panel{padding:16px 18px;margin-bottom:16px}
+.panel>h2{font-size:18px;margin-bottom:2px}
+.panel>.nota{margin:0 0 10px}
+.dos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.dos>.panel{margin-bottom:0}
+.fig{position:relative;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--tinta-2)}
+.fig text.eje{fill:var(--tenue);font-variant-numeric:tabular-nums}
+.fig text.et{fill:var(--tinta);font-weight:600}
+.fig .col .cruz{opacity:0}
+.fig .col:hover .cruz,.fig .col:focus .cruz{opacity:1}
+.fig .pt:hover circle,.fig .pt:focus circle{r:6.5}
+.ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--tinta-2);margin-top:8px}
+.ley span{display:inline-flex;align-items:center;gap:6px}
+.ley i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.ley i.caja{width:12px;height:12px;border-radius:3px}
+#tip{position:fixed;z-index:70;background:#fff;border:1px solid var(--linea);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:10px;padding:8px 12px;font-size:13px;pointer-events:none;display:none;max-width:280px}
+#tip .tt{color:var(--tinta-2);margin-bottom:4px}
+#tip div{display:flex;align-items:center;gap:8px}
+#tip b{font-size:14px;color:var(--tinta);font-variant-numeric:tabular-nums}
+#tip i{width:12px;height:3px;border-radius:2px;flex:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--tinta-2);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.hm{border-collapse:separate;border-spacing:2px;width:auto}
+.hm th,.hm td{border:0;padding:6px 6px}
+.hm th.fila{position:sticky;left:0;background:#fff;z-index:1;min-width:150px;max-width:260px;font-weight:500;color:var(--tinta);font-size:13px;line-height:1.25}
+.hm td.hc{text-align:center;min-width:52px;border-radius:6px;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;cursor:default}
+.hm td.vac{background:#f4f3ef;color:var(--tenue)}
+.hm th.grupo{text-align:center;border-bottom:2px solid var(--linea-2)}
+.hm th.c{text-align:center;font-size:12px}
+.dist{display:grid;gap:10px}
+.dist .r{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.dist .b{display:flex;gap:2px;height:28px}
+.dist .b span{display:flex;align-items:center;padding-left:8px;font-size:12px;font-weight:600;border-radius:4px;overflow:hidden;white-space:nowrap;cursor:default}
+.ficha td.v{width:150px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.chip b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;font-size:14px}
+.ficha .ah td{background:#f4f3ef;font-weight:700;font-size:13px}
+.jl{display:grid;gap:8px}
+.jr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;width:100%;text-align:left;cursor:pointer;font:inherit}
+.jr .n{font-weight:600}
+.jr .ar{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--tinta-2);grid-column:1/-1}
+.jr .ar span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.jr .ar i{width:8px;height:8px;border-radius:2px}
+.puntos{display:flex;gap:4px}
+.puntos span{width:26px;height:22px;border-radius:6px;background:#efeee9;font-size:11px;font-weight:700;display:grid;place-items:center;color:var(--tenue)}
+.puntos span.si{background:var(--tinta);color:#fff}
+.puntos span.medio{background:#c3c2b7;color:#fff}
+.ficha td.ev{text-align:center;font-variant-numeric:tabular-nums;color:var(--tinta-2);width:70px}
+.ficha .obs-l{display:block;font-size:13px}
+.ficha .obs-l b{color:var(--tinta-2);font-weight:600}
+.fiab{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--tinta-2);margin:0 0 12px}
+.subt{font-size:13px;color:var(--tinta-2);font-weight:400}
+.chk{display:flex!important;align-items:center;gap:10px;font-weight:600!important;color:var(--tinta)!important}
+.chk input{width:22px;height:22px;flex:none}
+.filtros{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:18px}
+.filtros label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--tinta-2)}
+.filtros select{min-width:200px;min-height:44px}
+.acciones{display:flex;flex-wrap:wrap;gap:10px}
+.drop{border:2px dashed var(--linea-2);border-radius:16px;padding:28px 18px;text-align:center;display:grid;gap:10px;justify-items:center;background:#fff}
+.drop.sobre{border-color:var(--tinta);background:#fffbea}
+.res{padding:14px 16px;display:grid;gap:6px;margin-top:10px}
+.res .e{color:#b42318}
+.lg{display:grid;gap:0}
+.lg .it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--linea)}
+.lg .it:last-child{border-bottom:0}
+.lg .it .t{display:grid}
+.lg .it .t small{color:var(--tinta-2);font-size:13px}
+.vacio{padding:28px 20px;text-align:center;display:grid;gap:10px;justify-items:center;color:var(--tinta-2)}
+details summary{cursor:pointer;font-size:14px;color:var(--tinta-2);margin-top:10px;min-height:32px}
+@media(max-width:600px){
+  table{font-size:13px}
+  .ficha td.v{width:auto}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--linea)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--tinta-2);font-size:12px}
+  .stack td:empty{display:none}.stack .ah td{padding-inline-start:8px}.stack .ah td::before{display:none}
+  .ficha.stack td{padding-inline-start:0}.ficha.stack td::before{display:none}.ficha.stack td:first-child{font-weight:600}
+}
+</style>
+</head>
+<body>
+<header class="cab"><div class="in"><div><div class="marca"><span></span>A.D. PLIEGO</div><div class="sub" id="subcab">Panel del director deportivo</div></div></div></header>
+<nav class="tabs" aria-label="Secciones"><div class="in">
+  <a href="#equipos" data-s="equipos">Equipos</a><a href="#graficas" data-s="graficas">Gráficas</a><a href="#importar" data-s="importar">Importar CSV</a><a href="#gestion" data-s="gestion">Gestión</a>
+</div></nav>
+<main id="vista"></main>
+<div id="tip" role="tooltip"></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+/* ===== A.D. Pliego · núcleo compartido (ficha, CSV, plantilla) ===== */
+const FICHA = {
+  version: 1,
+  escala: { 1: 'Necesita apoyo', 2: 'En proceso', 3: 'Adecuado para su etapa', 4: 'Evolución destacada' },
+  areas: [
+    { id: 'A', nombre: 'Técnico-táctica', items: [
+      ['A1', 'Dominio y control del balón'],
+      ['A2', 'Pase, recepción y conducción'],
+      ['A3', 'Toma de decisiones'],
+      ['A4', 'Comprensión del juego y ocupación de espacios'],
+      ['A5', 'Comportamiento ofensivo y defensivo']] },
+    { id: 'B', nombre: 'Física y motriz', items: [
+      ['B1', 'Coordinación y equilibrio'],
+      ['B2', 'Agilidad y velocidad de reacción'],
+      ['B3', 'Capacidad física adaptada a su edad'],
+      ['B4', 'Hábitos de prevención y cuidado corporal']] },
+    { id: 'C', nombre: 'Psicológica y emocional', items: [
+      ['C1', 'Atención y concentración'],
+      ['C2', 'Confianza y autonomía'],
+      ['C3', 'Aceptación del error y capacidad de aprendizaje'],
+      ['C4', 'Gestión de la frustración y perseverancia']] },
+    { id: 'D', nombre: 'Valores y convivencia', items: [
+      ['D1', 'Respeto a compañeros, rivales y entrenadores'],
+      ['D2', 'Compañerismo y trabajo en equipo'],
+      ['D3', 'Esfuerzo, compromiso y puntualidad'],
+      ['D4', 'Actitud ante la victoria y la derrota']] }
+  ]
+};
+const INDICADORES = FICHA.areas.flatMap(a => a.items.map(([id, nombre]) => ({ id, nombre, area: a.id })));
+const CSV_COLS = ['temporada', 'trimestre', 'equipo_id', 'equipo', 'evaluador_id', 'evaluador', 'jugador_id', 'jugador', 'modalidad', 'fecha',
+  ...INDICADORES.map(i => i.id), ...INDICADORES.map(i => 'obs_' + i.id)];
+/* id, nombre, modalidad. PORT es el grupo de porteros: su plantilla son los jugadores marcados como porteros */
+const EQUIPOS_BASE = [
+  ['PREA', 'Prebenjamín A', 'F8'], ['PREB', 'Prebenjamín B', 'F8'], ['BENJ', 'Benjamín', 'F8'], ['ALEA', 'Alevín A', 'F8'],
+  ['ALEB', 'Alevín B', 'F8'], ['INFA', 'Infantil', 'F11'], ['CADE', 'Cadete', 'F11'], ['PORT', 'Porteros', null]
+];
+const ID_PORTEROS = 'PORT';
+const MODALIDAD = { F8: 'Fútbol 8', F11: 'Fútbol 11' };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fechaES = iso => { if (!iso) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
+function normFecha(s) {
+  s = String(s || '').trim(); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+}
+const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/* ---------- almacenamiento local ---------- */
+const almacen = {
+  leer(k) { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+  guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ---------- CSV: separador ; · UTF-8 con BOM · CRLF ---------- */
+function csvCampo(v) {
+  const s = String(v ?? '');
+  return /[;"\r\n,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function construirCSV(filas) {
+  const lineas = [CSV_COLS.join(';')];
+  for (const f of filas) lineas.push(CSV_COLS.map(c => csvCampo(f[c])).join(';'));
+  return '﻿' + lineas.join('\r\n') + '\r\n';
+}
+function parsearCSV(texto) {
+  texto = String(texto).replace(/^﻿/, '');
+  const primera = texto.split(/\r?\n/)[0] || '';
+  const cuenta = ch => primera.split(ch).length - 1;
+  const sep = [';', ',', '\t'].sort((a, b) => cuenta(b) - cuenta(a))[0];
+  const filas = []; let fila = [], campo = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+      else campo += c;
+    } else if (c === '"' && campo === '') comillas = true;
+    else if (c === sep) { fila.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texto[i + 1] === '\n') i++;
+      fila.push(campo); campo = ''; filas.push(fila); fila = [];
+    } else campo += c;
+  }
+  if (campo !== '' || fila.length) { fila.push(campo); filas.push(fila); }
+  const limpias = filas.filter(f => f.some(x => x.trim() !== ''));
+  if (!limpias.length) return { cabecera: [], datos: [] };
+  const cabecera = limpias[0].map(h => h.trim().toLowerCase());
+  const datos = limpias.slice(1).map(f => { const o = {}; cabecera.forEach((h, i) => o[h] = (f[i] ?? '').trim()); return o; });
+  return { cabecera, datos };
+}
+
+/* ---------- Plantilla de equipo: código ADP1.<base64url> ---------- */
+function b64urlCodificar(str) {
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecodificar(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  const bin = atob(s); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function codificarPlantilla(p) {
+  const compacta = { t: 'adp-plantilla', v: 2, temp: p.temporada, eq: [p.equipo.id, p.equipo.nombre, p.equipo.modalidad || ''],
+    ev: [p.evaluador.id, p.evaluador.nombre], j: p.jugadores.map(j => j.mod ? [j.id, j.nombre, j.mod, j.origen || ''] : [j.id, j.nombre]), g: p.generada || hoyISO() };
+  return 'ADP1.' + b64urlCodificar(JSON.stringify(compacta));
+}
+function decodificarPlantilla(texto) {
+  const m = /ADP1\.([A-Za-z0-9_-]+)/.exec(String(texto || ''));
+  if (!m) throw new Error('No se encuentra ningún código de plantilla (empieza por ADP1.)');
+  let o;
+  try { o = JSON.parse(b64urlDecodificar(m[1])); } catch (e) { throw new Error('El código está incompleto o dañado. Cópialo entero.'); }
+  if (o.t !== 'adp-plantilla' || !Array.isArray(o.j) || !Array.isArray(o.eq)) throw new Error('El código no es una plantilla válida.');
+  const ev = Array.isArray(o.ev) ? o.ev : ['E1', o.ent || 'Entrenador/a'];
+  return { temporada: o.temp, equipo: { id: o.eq[0], nombre: o.eq[1], modalidad: o.eq[2] || '' }, evaluador: { id: ev[0], nombre: ev[1] },
+    jugadores: o.j.map(([id, nombre, mod, origen]) => ({ id, nombre, mod: mod || '', origen: origen || '' })), generada: o.g };
+}
+
+/* ---------- utilidades de evaluación ---------- */
+function mediaArea(valores, areaId) {
+  const vs = INDICADORES.filter(i => i.area === areaId).map(i => +valores?.[i.id]).filter(v => v >= 1 && v <= 4);
+  return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+}
+const contarValorados = valores => INDICADORES.filter(i => +valores?.[i.id] >= 1).length;
+const fmt1 = v => v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ',');
+
+/* ---------- compartir / descargar / copiar ---------- */
+function descargar(nombre, contenido, tipo) {
+  try {
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); return true;
+  } catch (e) { return false; }
+}
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
+  }
+}
+async function compartirArchivo(nombre, contenido, tipo, texto) {
+  try {
+    const f = new File([contenido], nombre, { type: tipo });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: nombre, text: texto || '' });
+      return 'compartido';
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return 'cancelado'; }
+  return null;
+}
+
+/* ---------- UI común: aviso flotante y diálogo ---------- */
+function aviso(msg) {
+  let t = document.getElementById('aviso');
+  if (!t) { t = document.createElement('div'); t.id = 'aviso'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('ver'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('ver'), 2600);
+}
+function dialogo({ titulo, html = '', botones = [{ texto: 'Aceptar', valor: true, clase: 'prim' }], alAbrir }) {
+  return new Promise(res => {
+    const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+    fondo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt"></h2><div class="modal-cuerpo">${html}</div><div class="modal-botones"></div></div>`;
+    fondo.querySelector('#mt').textContent = titulo;
+    const zona = fondo.querySelector('.modal-botones');
+    const cerrar = v => { fondo.remove(); document.removeEventListener('keydown', tecla); res(v); };
+    const tecla = e => { if (e.key === 'Escape') cerrar(null); };
+    botones.forEach(b => { const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.clase || ''); el.textContent = b.texto;
+      el.onclick = () => { const v = typeof b.valor === 'function' ? b.valor(fondo) : b.valor; if (v !== undefined) cerrar(v); }; zona.appendChild(el); });
+    fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(null); });
+    document.addEventListener('keydown', tecla);
+    document.body.appendChild(fondo);
+    if (alAbrir) alAbrir(fondo);
+    const f = fondo.querySelector('input,textarea,select') || zona.lastElementChild; f && f.focus();
+  });
+}
+function registrarSW() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  }
+}
+
+{
+const K = 'adp_director_v2';
+const nuevoEstado = () => ({ temporada: '2026/27', equipos: EQUIPOS_BASE.map(([id, nombre, modalidad]) => ({ id, nombre, modalidad, entrenadores: [], pendiente: [] })),
+  jugadores: [], seq: 1, evals: {}, importaciones: [], demo: false, urlEntrenador: '', ultimaCopia: '', cambios: 0 });
+let S = almacen.leer(K) || nuevoEstado();
+let _fichas = null;
+const guardar = () => { _fichas = null; S.cambios = (S.cambios || 0) + 1; if (!almacen.guardar(K, S)) aviso('No se ha podido guardar: el almacenamiento está lleno o bloqueado'); };
+const vista = document.getElementById('vista');
+
+/* ---------- red de seguridad: instantáneas automáticas (las 3 últimas) y copia de seguridad ---------- */
+const KS = 'adp_director_v2_snap';
+function instantanea(motivo) {
+  let anillo = almacen.leer(KS) || [];
+  anillo.unshift({ fecha: new Date().toISOString(), motivo, estado: S }); anillo = anillo.slice(0, 3);
+  while (anillo.length && !almacen.guardar(KS, anillo)) anillo.pop();
+  if (!anillo.length) aviso('Aviso: no hay espacio para guardar la copia previa. Exporta una copia a mano.');
+}
+const fijarCopia = (cambios, ultima) => { S.cambios = cambios; S.ultimaCopia = ultima; _fichas = null; almacen.guardar(K, S); };
+async function guardarArchivo(nombre, contenido, tipo) {
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) { const r = await compartirArchivo(nombre, contenido, tipo); if (r === 'compartido') return true; if (r === 'cancelado') return false; }
+  return descargar(nombre, contenido, tipo);
+}
+async function exportarCopia() {
+  const ok = await guardarArchivo(`ADPliego_copia_${hoyISO()}.json`, JSON.stringify({ tipo: 'adp-copia', v: 2, fecha: new Date().toISOString(), estado: S }), 'application/json');
+  if (ok) { fijarCopia(0, new Date().toISOString()); render(); aviso('Copia exportada. Guárdala en tu correo o en la nube.'); }
+}
+function bannerCopia() {
+  if (!S.jugadores.length || !(S.cambios > 0)) return '';
+  return `<div class="demo"><span>${S.ultimaCopia ? `Hay <b>cambios sin copia de seguridad</b> desde el ${esc(fechaES(S.ultimaCopia.slice(0, 10)))}.` : 'Todavía <b>no has hecho ninguna copia de seguridad</b>.'}</span><button class="btn" id="banner-copia">Exportar copia</button></div>`;
+}
+
+/* ---------- colores (paleta validada) ---------- */
+const COL_AREA = { A: '#eb6834', B: '#1baf7a', C: '#eda100', D: '#e87ba4' };
+const CORTO = { A: 'Técnica', B: 'Física', C: 'Psicológica', D: 'Valores' };
+const COL_TRI = { 1: '#86b6ef', 2: '#2a78d6', 3: '#104281' };
+const RAMPA = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281', '#0d366b'];
+const NIVEL_COL = ['#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
+const idxValor = v => Math.max(0, Math.min(12, Math.round((v - 1) / 3 * 12)));
+const TRI = [1, 2, 3];
+
+/* ---------- datos ---------- */
+const equipo = id => S.equipos.find(e => e.id === id);
+const jugador = id => S.jugadores.find(j => j.id === id);
+const esPort = id => id === ID_PORTEROS;
+const equiposCampo = () => S.equipos.filter(e => !esPort(e.id));
+const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
+function plantillaDe(eqId) {
+  if (esPort(eqId)) return S.jugadores.filter(j => j.portero && !j.baja).sort((a, b) => (a.portero === b.portero ? 0 : a.portero === 'F8' ? -1 : 1) || porNombre(a, b));
+  return S.jugadores.filter(j => j.equipoId === eqId && !j.baja).sort(porNombre);
+}
+const evaluadores = eqId => { const e = equipo(eqId); return e && e.entrenadores.length ? e.entrenadores : [{ id: 'E1', nombre: 'Entrenador/a' }]; };
+const nuevoIdJugador = () => 'J' + String(S.seq++).padStart(4, '0');
+function marcarPendiente(...ids) { ids.forEach(id => { const e = equipo(id); if (e) e.pendiente = e.entrenadores.map(x => x.id); }); }
+const origenDe = j => equipo(j.equipoId)?.nombre || 'Solo portero';
+
+/* Ficha combinada: por jugador, trimestre y contexto (equipo o PORT), la media de todos sus evaluadores */
+function fichas() {
+  if (_fichas) return _fichas;
+  const m = new Map();
+  for (const e of Object.values(S.evals)) {
+    if (e.temporada !== S.temporada) continue;
+    const k = e.trimestre + '|' + e.ctx + '|' + e.jugadorId;
+    if (!m.has(k)) m.set(k, { trimestre: e.trimestre, ctx: e.ctx, jugadorId: e.jugadorId, jugador: e.jugador, equipoNombre: e.equipoNombre, evals: [] });
+    m.get(k).evals.push(e);
+  }
+  for (const f of m.values()) {
+    f.evals.sort((a, b) => String(a.evaluadorId).localeCompare(b.evaluadorId));
+    f.v = {}; f.discrepancias = [];
+    INDICADORES.forEach(i => {
+      const vs = f.evals.map(e => +e.v?.[i.id]).filter(x => x >= 1 && x <= 4);
+      if (vs.length) f.v[i.id] = vs.reduce((a, b) => a + b, 0) / vs.length;
+      if (vs.length > 1 && Math.max(...vs) - Math.min(...vs) >= 2) f.discrepancias.push(i.id);
+    });
+    f.modalidad = f.evals.find(e => e.modalidad)?.modalidad || '';
+  }
+  return (_fichas = [...m.values()]);
+}
+const fichasCtx = (ctx, tri, mod) => fichas().filter(f => f.ctx === ctx && (tri == null || f.trimestre === tri) && (!mod || f.modalidad === mod));
+const fichasCampo = tri => fichas().filter(f => !esPort(f.ctx) && (tri == null || f.trimestre === tri));
+const fichaJug = (jid, tri, tipo) => {
+  const l = fichas().filter(f => f.jugadorId === jid && f.trimestre === tri && (tipo === 'portero' ? esPort(f.ctx) : !esPort(f.ctx)));
+  if (l.length < 2) return l[0];
+  const pref = UI.pref[jid + '|' + tipo];
+  return l.find(f => f.ctx === pref) || l.find(f => f.ctx === jugador(jid)?.equipoId) || [...l].sort((a, b) => (b.evals[0]?.fecha || '').localeCompare(a.evals[0]?.fecha || ''))[0];
+};
+const media = vs => { vs = vs.filter(v => v != null && !isNaN(v)); return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null; };
+const mediaAreaLista = (lista, a) => media(lista.map(f => mediaArea(f.v, a)));
+const mediaIndLista = (lista, ind) => media(lista.map(f => f.v?.[ind] ?? null));
+const trisConDatos = lista => TRI.filter(t => lista.some(f => f.trimestre === t));
+const ultimoTri = lista => { const t = trisConDatos(lista); return t.length ? t[t.length - 1] : 1; };
+const evalDe = (jid, tri, ctx, evId) => S.evals[`${S.temporada}|${tri}|${ctx}|${jid}|${evId}`];
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById('tip');
+function mostrarTip(el, x, y) {
+  const partes = el.dataset.tip.split('|'); tip.replaceChildren();
+  partes.forEach((p, i) => {
+    const row = document.createElement('div');
+    if (i === 0) { row.className = 'tt'; row.textContent = p; }
+    else {
+      const [c, n, v] = p.split('::');
+      if (v === undefined) row.textContent = p;
+      else { if (c) { const k = document.createElement('i'); k.style.background = c; row.appendChild(k); }
+        const b = document.createElement('b'); b.textContent = v; row.appendChild(b); row.appendChild(document.createTextNode(' ' + n)); }
+    }
+    tip.appendChild(row);
+  });
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px';
+  tip.style.top = Math.max(8, y - h - 12 < 8 ? y + 18 : y - h - 12) + 'px';
+}
+const sobreTip = e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) mostrarTip(el, e.clientX, e.clientY); else tip.style.display = 'none'; };
+document.addEventListener('pointermove', sobreTip); document.addEventListener('pointerdown', sobreTip);
+document.addEventListener('scroll', () => tip.style.display = 'none', true);
+document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); mostrarTip(el, r.left + r.width / 2, r.top); } });
+document.addEventListener('focusout', () => tip.style.display = 'none');
+
+/* ---------- figuras ---------- */
+let observadores = []; const FIGS = new Map(); let figN = 0;
+function fig(tipo, datos, alto) { const id = 'f' + (++figN); FIGS.set(id, { tipo, datos }); return `<div class="fig" id="${id}" style="height:${alto}px"></div>`; }
+function montarFiguras() {
+  vista.querySelectorAll('.fig').forEach(el => { const f = FIGS.get(el.id); if (!f) return;
+    const ro = new ResizeObserver(() => DIBUJO[f.tipo](el, f.datos)); ro.observe(el); observadores.push(ro); });
+}
+const ley = items => `<div class="ley">${items.map(i => `<span><i class="${i.caja ? 'caja' : ''}" style="background:${i.color}"></i>${esc(i.texto)}</span>`).join('')}</div>`;
+const DIBUJO = {
+  linea(el, d) {
+    const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+    const estrecho = W < 520, m = { t: 14, r: estrecho ? 18 : 112, b: 30, l: 30 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, n = d.x.length;
+    const X = i => m.l + (n === 1 ? iw / 2 : i * iw / (n - 1)), Y = v => m.t + ih - (v - 1) / 3 * ih;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(d.titulo)}">`;
+    for (let v = 1; v <= 4; v++) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 1 ? '#c3c2b7' : '#e1e0d9'}"/><text class="eje" x="${m.l - 10}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    d.x.forEach((t, i) => s += `<text class="eje" x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`);
+    d.series.forEach(se => {
+      let path = '', pen = false;
+      se.valores.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
+      s += `<path d="${path}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      se.valores.forEach((v, i) => { if (v != null) s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" fill="${se.color}" stroke="#fff" stroke-width="2"/>`; });
+    });
+    if (!estrecho) {
+      const et = d.series.map(se => { let i = se.valores.length - 1; while (i >= 0 && se.valores[i] == null) i--; return i < 0 ? null : { se, i, y: Y(se.valores[i]) }; })
+        .filter(Boolean).sort((a, b) => a.y - b.y);
+      let ult = -99;
+      et.forEach(e => { if (e.y - ult < 15) return; ult = e.y; s += `<text class="et" x="${X(e.i) + 10}" y="${e.y + 4}">${esc(e.se.corto)} ${fmt1(e.se.valores[e.i])}</text>`; });
+    }
+    const paso = n === 1 ? iw : iw / (n - 1);
+    d.x.forEach((t, i) => {
+      const tipTxt = [d.tipTitulo(t), ...d.series.map(se => `${se.color}::${se.nombre}::${fmt1(se.valores[i])}`)].join('|');
+      const x0 = Math.max(m.l - 10, X(i) - paso / 2), x1 = Math.min(W - m.r + 10, X(i) + paso / 2);
+      s += `<g class="col" tabindex="0" data-tip="${esc(tipTxt)}"><rect x="${x0}" y="${m.t}" width="${x1 - x0}" height="${ih}" fill="transparent"/><line class="cruz" x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${m.t + ih}" stroke="#898781"/></g>`;
+    });
+    el.innerHTML = s + '</svg>';
+  },
+  radar(el, d) {
+    const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+    const cx = W / 2, cy = H / 2, R = Math.max(40, Math.min(H / 2 - 30, W / 2 - (W < 420 ? 62 : 90)));
+    const ang = i => -Math.PI / 2 + i * Math.PI * 2 / d.ejes.length;
+    const P = (i, v) => [cx + Math.cos(ang(i)) * v / 4 * R, cy + Math.sin(ang(i)) * v / 4 * R];
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(d.titulo)}">`;
+    for (let v = 1; v <= 4; v++) s += `<polygon points="${d.ejes.map((_, i) => P(i, v).join(',')).join(' ')}" fill="none" stroke="${v === 4 ? '#c3c2b7' : '#e1e0d9'}"/>`;
+    d.ejes.forEach((e, i) => {
+      const [x, y] = P(i, 4), [lx, ly] = P(i, 4.55), c = Math.cos(ang(i));
+      s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e1e0d9"/>`;
+      s += `<text class="et" x="${lx}" y="${ly + 4}" text-anchor="${Math.abs(c) < .2 ? 'middle' : c > 0 ? 'start' : 'end'}">${esc(e.corto)}</text>`;
+    });
+    for (let v = 1; v <= 4; v++) { const [x0, y0] = P(0, v), [x1, y1] = P(1, v); s += `<text class="eje" x="${(x0 + x1) / 2 + 4}" y="${(y0 + y1) / 2 - 4}">${v}</text>`; }
+    d.series.forEach(se => {
+      if (se.valores.every(v => v == null)) return;
+      const pts = se.valores.map((v, i) => P(i, v ?? 0));
+      s += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${se.color}" fill-opacity=".1" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    });
+    d.series.forEach(se => se.valores.forEach((v, i) => { if (v == null) return; const [x, y] = P(i, v);
+      s += `<g class="pt" tabindex="0" data-tip="${esc(d.ejes[i].nombre + '|' + se.color + '::' + se.nombre + '::' + fmt1(v))}"><circle cx="${x}" cy="${y}" r="12" fill="transparent"/><circle cx="${x}" cy="${y}" r="4.5" fill="${se.color}" stroke="#fff" stroke-width="2"/></g>`; }));
+    el.innerHTML = s + '</svg>';
+  }
+};
+function graficoEvolucion(lista, titulo, alto = 280) {
+  const series = FICHA.areas.map(a => ({ nombre: a.nombre, corto: CORTO[a.id], color: COL_AREA[a.id], valores: TRI.map(t => mediaAreaLista(lista.filter(f => f.trimestre === t), a.id)) }));
+  const tabla = `<details><summary>Ver tabla</summary><div class="scroll"><table><thead><tr><th>Área</th>${TRI.map(t => `<th class="num">${t}.º trim.</th>`).join('')}</tr></thead><tbody>${series.map(se => `<tr><td>${esc(se.nombre)}</td>${se.valores.map(v => `<td class="num">${fmt1(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return fig('linea', { titulo, x: TRI.map(t => t + '.º trim.'), series, tipTitulo: t => 'Media por área · ' + t }, alto) +
+    ley(series.map(se => ({ color: se.color, texto: se.nombre }))) + tabla;
+}
+function graficoRadar(jid, tipo, alto = 300) {
+  const series = TRI.map(t => { const f = fichaJug(jid, t, tipo); return { nombre: t + '.º trimestre', color: COL_TRI[t], valores: FICHA.areas.map(a => f ? mediaArea(f.v, a.id) : null) }; })
+    .filter(se => se.valores.some(v => v != null));
+  return fig('radar', { titulo: 'Perfil por áreas', ejes: FICHA.areas.map(a => ({ corto: CORTO[a.id], nombre: a.nombre })), series }, alto) +
+    ley(series.map(se => ({ color: se.color, texto: se.nombre })));
+}
+function mapaCalor({ filas, cols, valor, grupos, etiquetaFila = 'Indicador' }) {
+  const celda = (v, f, c) => v == null ? `<td class="hc vac" tabindex="0" data-tip="${esc(f + '|' + c + ': sin datos')}">–</td>`
+    : `<td class="hc" tabindex="0" style="background:${RAMPA[idxValor(v)]};color:${idxValor(v) >= 7 ? '#fff' : '#0b0b0b'}" data-tip="${esc(f + '|::' + c + '::' + fmt1(v))}">${fmt1(v)}</td>`;
+  return `<div class="scroll"><table class="hm"><thead>${grupos ? `<tr><th class="fila"></th>${grupos.map(g => `<th class="grupo" colspan="${g.span}">${esc(g.label)}</th>`).join('')}</tr>` : ''}
+    <tr><th class="fila">${esc(etiquetaFila)}</th>${cols.map(c => `<th class="c" title="${esc(c.tip || c.label)}">${esc(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${filas.map((f, fi) => `<tr><th class="fila" scope="row">${esc(f.label)}</th>${cols.map((c, ci) => celda(valor(fi, ci), f.label, c.tip || c.label)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="ley"><span>Escala de color:</span>${[1, 2, 3, 4].map(n => `<span><i class="caja" style="background:${RAMPA[idxValor(n)]}"></i>${n} ${FICHA.escala[n]}</span>`).join('')}</div>`;
+}
+/* Reparto de las valoraciones individuales de cada entrenador (no de las medias) */
+function distribucion(lista) {
+  const evs = lista.flatMap(f => f.evals);
+  const filas = FICHA.areas.map(a => {
+    const c = [0, 0, 0, 0]; evs.forEach(e => a.items.forEach(([id]) => { const v = +e.v?.[id]; if (v >= 1 && v <= 4) c[v - 1]++; }));
+    return { a, c, tot: c.reduce((x, y) => x + y, 0) };
+  });
+  if (!filas.some(f => f.tot)) return '<p class="nota">Sin valoraciones en este trimestre.</p>';
+  return `<div class="dist">${filas.map(f => `<div class="r"><span>${esc(f.a.nombre)}</span><div class="b" role="img" aria-label="${esc(f.a.nombre + ': ' + f.c.map((n, i) => `nivel ${i + 1} ${n}`).join(', '))}">${f.c.map((n, i) => {
+      if (!n) return ''; const pct = n / f.tot * 100;
+      return `<span tabindex="0" style="flex:${n} 1 0;background:${NIVEL_COL[i]};color:${i === 0 ? '#0b0b0b' : '#fff'}" data-tip="${esc(f.a.nombre + '|' + NIVEL_COL[i] + '::' + (i + 1) + ' ' + FICHA.escala[i + 1] + ' · ' + n + ' valoraciones::' + Math.round(pct) + '%')}">${pct >= 12 ? Math.round(pct) + '%' : ''}</span>`; }).join('')}</div></div>`).join('')}</div>
+    ${ley(NIVEL_COL.map((c, i) => ({ color: c, caja: true, texto: (i + 1) + ' ' + FICHA.escala[i + 1] })))}`;
+}
+function tilesAreas(actual, previa, triPrev) {
+  return `<div class="tiles">${FICHA.areas.map(a => {
+    const v = mediaAreaLista(actual, a.id), p = previa ? mediaAreaLista(previa, a.id) : null;
+    let d = '<div class="d">&nbsp;</div>';
+    if (v != null && p != null) { const dif = v - p; d = `<div class="d${dif > 0.05 ? ' sube' : ''}">${dif >= 0 ? '+' : '−'}${fmt1(Math.abs(dif))} respecto al ${triPrev}.º</div>`; }
+    return `<div class="tarjeta tile"><div class="l"><i style="background:${COL_AREA[a.id]}"></i>${esc(a.nombre)}</div><div class="v">${fmt1(v)}</div>${d}</div>`;
+  }).join('')}</div>`;
+}
+const segTri = (sel, disp, attr = 'data-tri') => `<div class="seg" role="group" aria-label="Trimestre">${TRI.map(t => `<button ${attr}="${t}" aria-pressed="${sel === t}" ${disp && !disp.includes(t) ? 'disabled' : ''}>${t}.º</button>`).join('')}</div>`;
+const vacioHTML = (txt, boton = true) => `<div class="tarjeta vacio"><p>${txt}</p>${boton ? '<a class="btn prim" href="#importar">Importar CSV</a>' : ''}</div>`;
+const nombresEval = eqId => evaluadores(eqId).map(x => x.nombre).join(' y ');
+
+/* ---------- vistas ---------- */
+const UI = { tri: {}, ctx: {}, pref: {}, g: { nivel: 'club', equipo: null, jugador: null, tri: null, mod: '' } };
+/* fichas completas = todas las de los entrenadores del equipo */
+const completa = f => f.evals.length >= evaluadores(f.ctx).length;
+
+function vistaEquipos() {
+  const totalJ = S.jugadores.filter(j => !j.baja && j.equipoId).length, totalP = plantillaDe(ID_PORTEROS).length;
+  let h = `<div class="tit"><div><h1>Equipos</h1><p>${equiposCampo().length} equipos · ${totalJ} jugadores · ${totalP} porteros · temporada ${esc(S.temporada)}</p></div></div>`;
+  if (!S.jugadores.length) h += `<div class="tarjeta vacio"><p>Todavía no hay jugadores. Restaura el archivo de datos iniciales o carga el listado desde Gestión.</p><a class="btn prim" href="#gestion">Ir a Gestión</a></div>`;
+  h += `<div class="rej">${S.equipos.map(e => {
+    const pl = plantillaDe(e.id), lista = fichasCtx(e.id), ut = trisConDatos(lista).pop();
+    const pills = TRI.map(t => { const fs = lista.filter(f => f.trimestre === t), n = fs.filter(completa).length, tot = Math.max(pl.length, fs.length);
+      return `<span class="etq ${n && n >= tot ? 'ok' : fs.length ? 'medio' : ''}" title="Fichas con todos los entrenadores">${t}.º ${n}/${tot}</span>`; }).join('');
+    const mini = ut ? `<div class="mini" aria-label="Medias del ${ut}.º trimestre">${FICHA.areas.map(a => { const v = mediaAreaLista(lista.filter(f => f.trimestre === ut), a.id);
+      return `<div><span>${CORTO[a.id]}</span><span class="pista"><i style="width:${v ? v / 4 * 100 : 0}%;background:${COL_AREA[a.id]}"></i></span><b>${fmt1(v)}</b></div>`; }).join('')}</div><div class="nota" style="font-size:12px">Medias del ${ut}.º trimestre</div>` : '<div class="nota">Sin evaluaciones todavía</div>';
+    const cuenta = esPort(e.id) ? `${pl.filter(j => j.portero === 'F8').length} de F8 · ${pl.filter(j => j.portero === 'F11').length} de F11` : `${pl.length} jugadores · ${MODALIDAD[e.modalidad] || ''}`;
+    return `<button class="tarjeta eq" data-ir="equipo-${esc(e.id)}"><div><h2>${esc(e.nombre)}</h2><div class="meta">${esc(e.entrenadores.length ? nombresEval(e.id) : 'Sin entrenadores asignados')} · ${cuenta}</div></div>
+      <div class="pills">${pills}${e.pendiente?.length ? '<span class="etq medio">Reenviar plantilla</span>' : ''}</div>${mini}</button>`;
+  }).join('')}</div>`;
+  return h;
+}
+
+function botonesPlantilla(eqId) {
+  const e = equipo(eqId);
+  if (!e.entrenadores.length) return `<a class="btn" href="#gestion">Añadir entrenadores</a>`;
+  return e.entrenadores.map(x => `<button class="btn" data-plantilla="${esc(eqId)}" data-ev="${esc(x.id)}">Plantilla de ${esc(x.nombre)}${e.pendiente?.includes(x.id) ? ' ·  reenviar' : ''}</button>`).join('');
+}
+function filaJugador(j, tri, tipo, eqId) {
+  const f = fichaJug(j.id, tri, tipo), evs = evaluadores(eqId).length;
+  const punto = t => { const x = fichaJug(j.id, t, tipo); return `<span class="${x ? (x.evals.length >= evs ? 'si' : 'medio') : ''}">${t}.º</span>`; };
+  return `<button class="tarjeta jr" data-ir="jugador-${esc(j.id)}${tipo === 'portero' ? '-portero' : ''}"><span class="n">${esc(j.nombre)}${tipo === 'portero' ? `<br><span class="subt">${esc(origenDe(j))}</span>` : j.portero ? ' <span class="etq">Portero</span>' : ''}</span>
+    <span class="puntos" aria-label="Trimestres evaluados">${TRI.map(punto).join('')}</span>
+    <span class="ar">${f ? FICHA.areas.map(a => `<span><i style="background:${COL_AREA[a.id]}"></i>${CORTO[a.id]} ${fmt1(mediaArea(f.v, a.id))}</span>`).join('') + (f.discrepancias.length ? `<span class="etq medio">${f.discrepancias.length} a revisar</span>` : '') : `Sin ficha en el ${tri}.º trimestre`}</span></button>`;
+}
+function vistaEquipo(id) {
+  const e = equipo(id); if (!e) return vistaEquipos();
+  const port = esPort(id), tipo = port ? 'portero' : 'campo';
+  const lista = fichasCtx(id), pl = plantillaDe(id);
+  const tri = UI.tri['e' + id] || ultimoTri(lista);
+  const act = lista.filter(f => f.trimestre === tri), prevT = trisConDatos(lista).filter(t => t < tri).pop();
+  const recibidas = evaluadores(id).map(x => `${esc(x.nombre)}: <b>${pl.filter(j => evalDe(j.id, tri, id, x.id)).length}/${pl.length}</b>`).join(' · ');
+  let h = `<button class="migas" data-ir="equipos">‹ Equipos</button>
+  <div class="tit"><div><h1>${esc(e.nombre)}</h1><p>${esc(e.entrenadores.length ? nombresEval(id) : 'Sin entrenadores asignados')} · ${pl.length} ${port ? 'porteros' : 'jugadores'}</p></div>
+    <div class="acciones">${segTri(tri)}<button class="btn prim" data-graf-eq="${esc(id)}">Gráficas</button></div></div>
+  <div class="fiab"><span>Fichas recibidas en el ${tri}.º trimestre → ${recibidas}</span></div>
+  <div class="acciones" style="margin-bottom:16px">${botonesPlantilla(id)}</div>`;
+  if (e.pendiente?.length) h += `<div class="demo">La plantilla de este equipo ha cambiado desde el último envío. Reenvíasela a ${esc(e.entrenadores.filter(x => e.pendiente.includes(x.id)).map(x => x.nombre).join(' y '))}.</div>`;
+  h += act.length ? tilesAreas(act, prevT ? lista.filter(f => f.trimestre === prevT) : null, prevT) : vacioHTML(`Aún no hay fichas de ${esc(e.nombre)} en el ${tri}.º trimestre.`);
+  if (!pl.length && !fichas().some(f => f.ctx === id)) return h + `<p class="nota">${port ? 'No hay porteros. Marca la casilla «Es portero» al editar o añadir un jugador en Gestión.' : 'Este equipo no tiene jugadores. Añádelos desde Gestión.'}</p>`;
+  const grupos = port ? ['F8', 'F11'].map(m => ({ t: MODALIDAD[m], js: pl.filter(j => j.portero === m) })).filter(g => g.js.length) : [{ t: 'Jugadores', js: pl }];
+  /* Bajas: dados de baja en este grupo + quienes salieron de él (cambio de equipo o ya no porteros) pero tienen fichas aquí */
+  const enPl = new Set(pl.map(j => j.id));
+  const idsBaja = new Set([...S.jugadores.filter(j => j.baja && (port ? j.portero : j.equipoId === id)).map(j => j.id),
+    ...fichas().filter(f => f.ctx === id && !enPl.has(f.jugadorId)).map(f => f.jugadorId)]);
+  const bajas = [...idsBaja].map(jugador).filter(Boolean).sort(porNombre);
+  const motivo = j => j.baja ? 'Dado de baja' : port ? 'Ya no es portero' : 'Ahora en ' + (equipo(j.equipoId)?.nombre || 'otro equipo');
+  const bajasHTML = bajas.length ? `<h2 style="font-size:18px;margin:22px 0 4px">Bajas <span class="subt">(${bajas.length})</span></h2>
+    <p class="nota" style="margin:0 0 10px">Ya no están en la plantilla. Sus fichas se conservan y cuentan en las medias de los trimestres en que fueron evaluados.</p>
+    <div class="jl">${bajas.map(j => `<button class="tarjeta jr" data-ir="jugador-${esc(j.id)}${port ? '-portero' : ''}" data-prefctx="${esc(j.id)}|${tipo}|${esc(id)}"><span class="n">${esc(j.nombre)}<br><span class="subt">${esc(motivo(j))}</span></span>
+      <span class="puntos" aria-label="Trimestres evaluados en ${esc(e.nombre)}">${TRI.map(t => `<span class="${fichas().some(f => f.ctx === id && f.jugadorId === j.id && f.trimestre === t) ? 'si' : ''}">${t}.º</span>`).join('')}</span></button>`).join('')}</div>` : '';
+  return h + grupos.map(g => `<h2 style="font-size:18px;margin:14px 0 10px">${g.t} <span class="subt">(${g.js.length})</span></h2><div class="jl">${g.js.map(j => filaJugador(j, tri, tipo, id)).join('')}</div>`).join('') + bajasHTML;
+}
+
+function bloqueJugador(jid, tipo) {
+  const lista = TRI.map(t => fichaJug(jid, t, tipo)).filter(Boolean);
+  return `<div class="dos"><section class="tarjeta panel"><h2>Perfil por áreas</h2><p class="nota">Media de cada área por trimestre (escala 1–4)</p>${graficoRadar(jid, tipo)}</section>
+    <section class="tarjeta panel"><h2>Evolución por área</h2><p class="nota">Media de cada área a lo largo de la temporada</p>${graficoEvolucion(lista, 'Evolución por área del jugador')}</section></div>
+    <section class="tarjeta panel" style="margin-top:16px"><h2>Indicadores por trimestre</h2><p class="nota">Media de los entrenadores en cada indicador</p>
+    ${mapaCalor({ filas: INDICADORES.map(i => ({ label: i.nombre })), cols: TRI.map(t => ({ label: t + '.º', tip: t + '.º trimestre' })), valor: (fi, ci) => fichaJug(jid, TRI[ci], tipo)?.v?.[INDICADORES[fi].id] ?? null })}</section>`;
+}
+const chipValor = v => `<span class="chip"><b style="background:${RAMPA[idxValor(v)]};color:${idxValor(v) >= 7 ? '#fff' : '#0b0b0b'}">${fmt1(v)}</b>${Number.isInteger(v) ? FICHA.escala[v] : ''}</span>`;
+function vistaJugador(jid, tipoPedido) {
+  const j = jugador(jid); if (!j) return vistaEquipos();
+  const tieneCampo = !!j.equipoId || fichas().some(f => f.jugadorId === jid && !esPort(f.ctx));
+  const tienePort = !!j.portero || fichas().some(f => f.jugadorId === jid && esPort(f.ctx));
+  const tipo = tipoPedido === 'portero' && tienePort ? 'portero' : tieneCampo ? 'campo' : 'portero';
+  const disp = TRI.filter(t => fichaJug(jid, t, tipo));
+  const k = 'j' + jid + tipo, tri = disp.includes(UI.tri[k]) ? UI.tri[k] : (disp[disp.length - 1] || 1);
+  const f = fichaJug(jid, tri, tipo), prevT = disp.filter(t => t < tri).pop();
+  const vuelta = tipo === 'portero' ? ID_PORTEROS : (UI.pref[jid + '|campo'] || j.equipoId);
+  let h = `<button class="migas" data-ir="equipo-${esc(vuelta)}">‹ ${esc(equipo(vuelta)?.nombre || 'Equipos')}</button>
+  <div class="tit"><div><h1>${esc(j.nombre)}</h1><p>${esc(j.equipoId ? origenDe(j) : 'Sin equipo de campo')}${j.portero ? ' · Portero ' + MODALIDAD[j.portero] : ''}${j.baja ? ' · de baja' : ''} · ID ${esc(j.id)}</p></div>
+    <div class="acciones">${tieneCampo && tienePort ? `<div class="seg" role="group" aria-label="Evaluación"><button data-ctx="campo" aria-pressed="${tipo === 'campo'}">Como jugador</button><button data-ctx="portero" aria-pressed="${tipo === 'portero'}">Como portero</button></div>` : ''}${segTri(tri, disp)}</div></div>`;
+  if (!f) return h + vacioHTML(`Aún no hay ninguna ficha ${tipo === 'portero' ? 'de portero' : ''} de este jugador esta temporada.`);
+  h += tilesAreas([f], prevT ? [fichaJug(jid, prevT, tipo)] : null, prevT);
+  const evs = f.evals, iguales = INDICADORES.filter(i => { const vs = evs.map(e => +e.v?.[i.id]).filter(x => x >= 1); return vs.length > 1 && vs.every(x => x === vs[0]); }).length;
+  const esperados = evaluadores(f.ctx);
+  const faltan = esperados.filter(x => !evs.some(e => e.evaluadorId === x.id));
+  const otras = fichas().filter(x => x.jugadorId === jid && x.trimestre === tri && x.ctx !== f.ctx && (tipo === 'portero' ? esPort(x.ctx) : !esPort(x.ctx)));
+  h += `<section class="tarjeta panel"><h2>Ficha del ${tri}.º trimestre${tipo === 'portero' ? ' · portero' : ''}</h2>
+    <div class="fiab">${f.ctx !== ID_PORTEROS ? `<span>Ficha de <b>${esc(f.equipoNombre)}</b></span>` : ''}${otras.map(x => `<button class="btn" data-pref="${esc(jid)}|${tipo}|${esc(x.ctx)}">También evaluado en ${esc(x.equipoNombre)}: ver esa ficha</button>`).join('')}<span>Evaluado por ${evs.map(e => `<b>${esc(e.evaluador || e.evaluadorId)}</b> (${esc(fechaES(e.fecha) || 'sin fecha')})`).join(' y ')}</span>
+    ${evs.length > 1 ? `<span>Coinciden en ${iguales} de ${INDICADORES.length} indicadores</span><span>${f.discrepancias.length ? `<span class="etq medio">${f.discrepancias.length} con 2 o más puntos de diferencia</span>` : 'Ninguna diferencia de 2 o más puntos'}</span>` : ''}
+    ${faltan.length ? `<span class="etq">Falta la ficha de ${esc(faltan.map(x => x.nombre).join(' y '))}</span>` : ''}</div>
+    <table class="ficha stack"><thead><tr><th>Indicador</th><th>Media</th>${evs.map(e => `<th class="num">${esc(e.evaluador || e.evaluadorId)}</th>`).join('')}<th>Observaciones</th></tr></thead><tbody>
+    ${FICHA.areas.map(a => `<tr class="ah"><td colspan="${3 + evs.length}">${a.id}. ${esc(a.nombre)} · media ${fmt1(mediaArea(f.v, a.id))}</td></tr>` + a.items.map(([id, nombre]) => { const v = f.v[id];
+      const obs = evs.filter(e => e.obs?.[id]).map(e => `<span class="obs-l"><b>${esc(e.evaluador || e.evaluadorId)}:</b> ${esc(e.obs[id])}</span>`).join('');
+      return `<tr><td>${esc(nombre)}${f.discrepancias.includes(id) ? ' <span class="etq medio">Revisar</span>' : ''}</td><td class="v">${v != null ? chipValor(v) : '<span class="nota">Sin valorar</span>'}</td>${evs.map(e => `<td class="ev">${+e.v?.[id] || '–'}</td>`).join('')}<td>${obs}</td></tr>`; }).join('')).join('')}
+    </tbody></table></section>`;
+  return h + bloqueJugador(jid, tipo);
+}
+
+function vistaGraficas() {
+  const g = UI.g;
+  if (!g.equipo || !equipo(g.equipo)) g.equipo = S.equipos[0]?.id;
+  const port = esPort(g.equipo), tipo = port ? 'portero' : 'campo';
+  const pl = plantillaDe(g.equipo).filter(j => !port || !g.mod || j.portero === g.mod);
+  if (!g.jugador || !pl.some(j => j.id === g.jugador)) g.jugador = pl[0]?.id;
+  if (!g.tri) g.tri = ultimoTri(fichas());
+  let h = `<div class="tit"><div><h1>Gráficas</h1><p>Medias de los entrenadores por área e indicador · temporada ${esc(S.temporada)}</p></div></div>
+  <div class="filtros"><label>Nivel<div class="seg" role="group">${[['club', 'Club'], ['equipo', 'Equipo'], ['jugador', 'Jugador']].map(([k, t]) => `<button data-nivel="${k}" aria-pressed="${g.nivel === k}">${t}</button>`).join('')}</div></label>
+    ${g.nivel !== 'club' ? `<label for="f-eq">Equipo<select id="f-eq">${S.equipos.map(e => `<option value="${esc(e.id)}" ${e.id === g.equipo ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>` : ''}
+    ${g.nivel !== 'club' && port ? `<label>Modalidad<div class="seg" role="group">${[['', 'Todos'], ['F8', 'F8'], ['F11', 'F11']].map(([k, t]) => `<button data-mod="${k}" aria-pressed="${g.mod === k}">${t}</button>`).join('')}</div></label>` : ''}
+    ${g.nivel === 'jugador' ? `<label for="f-j">Jugador<select id="f-j">${pl.map(j => `<option value="${esc(j.id)}" ${j.id === g.jugador ? 'selected' : ''}>${esc(j.nombre)}</option>`).join('') || '<option>Sin jugadores</option>'}</select></label>` : ''}
+    ${g.nivel !== 'jugador' ? `<label>Trimestre (mapa y distribución)${segTri(g.tri, null, 'data-gtri')}</label>` : ''}</div>`;
+  if (!fichas().length) return h + vacioHTML('Aún no hay evaluaciones importadas esta temporada.');
+  if (g.nivel === 'club') {
+    const campo = fichasCampo(), act = fichasCampo(g.tri);
+    const grupos = FICHA.areas.map(a => ({ label: a.nombre, span: a.items.length }));
+    const filas = [...equiposCampo().map(e => ({ label: e.nombre, lista: act.filter(f => f.ctx === e.id) })),
+      ...['F8', 'F11'].map(m => ({ label: 'Porteros ' + MODALIDAD[m], lista: fichasCtx(ID_PORTEROS, g.tri, m) }))];
+    h += `<section class="tarjeta panel"><h2>Evolución del club por área</h2><p class="nota">Media de todas las fichas de jugadores de campo (los porteros van aparte en el mapa)</p>${graficoEvolucion(campo, 'Evolución del club por área')}</section>
+    <section class="tarjeta panel"><h2>Mapa por equipo e indicador · ${g.tri}.º trimestre</h2><p class="nota">Media de cada equipo en cada indicador</p>
+      ${mapaCalor({ etiquetaFila: 'Equipo', grupos, filas, cols: INDICADORES.map(i => ({ label: i.id, tip: i.nombre })), valor: (fi, ci) => mediaIndLista(filas[fi].lista, INDICADORES[ci].id) })}</section>
+    <section class="tarjeta panel"><h2>Distribución de niveles · ${g.tri}.º trimestre</h2><p class="nota">Reparto de todas las valoraciones individuales de los entrenadores (jugadores de campo)</p>${distribucion(act)}</section>`;
+  } else if (g.nivel === 'equipo') {
+    const lista = fichasCtx(g.equipo, null, port ? g.mod : ''), act = lista.filter(f => f.trimestre === g.tri);
+    const nom = (equipo(g.equipo)?.nombre || '') + (port && g.mod ? ' ' + MODALIDAD[g.mod] : '');
+    if (!lista.length) return h + vacioHTML(`Aún no hay fichas de ${esc(nom)}.`);
+    h += `<div class="dos"><section class="tarjeta panel"><h2>Evolución de ${esc(nom)}</h2><p class="nota">Media del grupo en cada área por trimestre</p>${graficoEvolucion(lista, 'Evolución del equipo por área')}</section>
+      <section class="tarjeta panel"><h2>Distribución de niveles · ${g.tri}.º trimestre</h2><p class="nota">Reparto de las valoraciones individuales de cada entrenador</p>${distribucion(act)}</section></div>
+      <section class="tarjeta panel" style="margin-top:16px"><h2>Indicadores por trimestre</h2><p class="nota">Media del grupo en cada indicador</p>
+      ${mapaCalor({ filas: INDICADORES.map(i => ({ label: i.nombre })), cols: TRI.map(t => ({ label: t + '.º', tip: t + '.º trimestre' })), valor: (fi, ci) => mediaIndLista(lista.filter(f => f.trimestre === TRI[ci]), INDICADORES[fi].id) })}</section>`;
+  } else {
+    if (!g.jugador) return h + vacioHTML('Este grupo no tiene jugadores.', false);
+    h += `<p style="margin:-4px 0 14px"><a href="#jugador-${esc(g.jugador)}${port ? '-portero' : ''}">Abrir la ficha completa de ${esc(jugador(g.jugador)?.nombre || '')} ›</a></p>` + bloqueJugador(g.jugador, tipo);
+  }
+  return h;
+}
+
+/* ---------- importar CSV ---------- */
+function vistaImportar() {
+  return `<div class="tit"><div><h1>Importar CSV</h1><p>Añade los archivos que te envían los entrenadores: cada uno manda el suyo. Si un entrenador reenvía, su ficha de ese trimestre se sustituye; la del otro entrenador no se toca.</p></div></div>
+  <label class="drop" id="drop" for="f-csv"><strong style="font-size:18px">Elige o arrastra los CSV</strong><span class="nota">Puedes seleccionar varios a la vez</span><span class="btn prim">Elegir archivos</span></label>
+  <input type="file" id="f-csv" accept=".csv,text/csv,text/plain" multiple hidden>
+  <details style="margin-top:6px"><summary>o pega el contenido de un CSV</summary><textarea id="pegado" placeholder="Pega aquí el contenido del CSV" style="margin-top:8px"></textarea><button class="btn" id="imp-pegado" style="margin-top:8px">Importar texto pegado</button></details>
+  <div id="resultados"></div>
+  <section class="tarjeta panel" style="margin-top:18px"><h2>Historial de importaciones</h2>
+  ${S.importaciones.length ? `<div class="lg">${S.importaciones.slice(0, 40).map(r => `<div class="it"><div class="t"><span>${esc(r.equipo || '–')} · ${esc(r.evaluador || '')} · ${esc(r.trimestre ? r.trimestre + '.º trim.' : '')}</span><small>${esc(r.archivo)} · ${esc(fechaES(r.fecha.slice(0, 10)))}</small></div><span class="etq">${r.nuevas} nuevas · ${r.actualizadas} act.</span></div>`).join('')}</div>` : '<p class="nota">Todavía no has importado ningún archivo.</p>'}</section>`;
+}
+function importarTexto(texto, archivo) {
+  const { cabecera, datos } = parsearCSV(texto);
+  const r = { archivo, fecha: new Date().toISOString(), nuevas: 0, actualizadas: 0, vacias: 0, creados: 0, invalidos: 0, antiguas: 0, menos: 0, avisos: [] };
+  const faltan = ['temporada', 'trimestre', 'jugador_id', 'equipo_id'].filter(c => !cabecera.includes(c));
+  if (faltan.length) return { ...r, error: 'No parece un CSV de evaluación: faltan las columnas ' + faltan.join(', ') + '.' };
+  if (!INDICADORES.some(i => cabecera.includes(i.id.toLowerCase()))) return { ...r, error: 'El archivo no tiene columnas de indicadores (A1…D4).' };
+  const eqs = new Set(), tris = new Set(), temps = new Set(), evsN = new Set();
+  for (const f of datos) {
+    const jid = f.jugador_id, tri = parseInt(f.trimestre, 10), ctx = f.equipo_id;
+    if (!jid || !ctx || !TRI.includes(tri)) { r.invalidos++; continue; }
+    const v = {}, obs = {};
+    INDICADORES.forEach(i => { const raw = f[i.id.toLowerCase()]; const x = parseInt(raw, 10);
+      if (x >= 1 && x <= 4) v[i.id] = x; else if (raw) r.invalidos++;
+      const o = f['obs_' + i.id.toLowerCase()]; if (o) obs[i.id] = o; });
+    if (!Object.keys(v).length && !Object.keys(obs).length) { r.vacias++; continue; }
+    const temp = f.temporada || S.temporada; temps.add(temp); tris.add(tri);
+    let eq = equipo(ctx);
+    if (!eq) { eq = { id: ctx, nombre: f.equipo || ctx, modalidad: f.modalidad || '', entrenadores: [], pendiente: [] }; S.equipos.push(eq); r.avisos.push(`Se ha creado el equipo ${eq.nombre}.`); }
+    const evId = f.evaluador_id || 'E1', evNom = f.evaluador || f.entrenador || evId;
+    if (!eq.entrenadores.some(x => x.id === evId)) { eq.entrenadores.push({ id: evId, nombre: evNom }); r.avisos.push(`${evNom} se ha añadido como entrenador de ${eq.nombre}.`); }
+    evsN.add(eq.entrenadores.find(x => x.id === evId).nombre);
+    let j = jugador(jid);
+    if (!j) { j = { id: jid, nombre: f.jugador || jid, equipoId: esPort(ctx) ? '' : ctx, portero: esPort(ctx) ? (f.modalidad || 'F8') : null, baja: false }; S.jugadores.push(j); r.creados++;
+      const m = /^J(\d+)$/.exec(jid); if (m) S.seq = Math.max(S.seq, +m[1] + 1); }
+    eqs.add(eq.nombre);
+    const k = `${temp}|${tri}|${ctx}|${jid}|${evId}`, previa = S.evals[k];
+    if (previa) {
+      const nf = normFecha(f.fecha), pf = normFecha(previa.fecha);
+      if (nf && pf && nf < pf) { r.antiguas++; continue; }                 // el archivo es más antiguo que lo que ya hay: no se pisa
+      if (Object.keys(v).length < contarValorados(previa.v)) r.menos++;
+      r.actualizadas++;
+    } else r.nuevas++;
+    S.evals[k] = { temporada: temp, trimestre: tri, ctx, equipoNombre: eq.nombre, evaluadorId: evId, evaluador: evNom, jugadorId: jid, jugador: f.jugador || j.nombre,
+      modalidad: f.modalidad || (esPort(ctx) ? j.portero : eq.modalidad) || '', fecha: f.fecha || '', v, obs, importado: r.fecha };
+  }
+  r.equipo = [...eqs].join(', '); r.trimestre = [...tris].join(', '); r.evaluador = [...evsN].join(', ');
+  if (r.creados) r.avisos.push(`${r.creados} jugadores no estaban en tu listado y se han añadido.`);
+  const otras = [...temps].filter(t => t !== S.temporada); if (otras.length) r.avisos.push(`Contiene fichas de la temporada ${otras.join(', ')} (estás viendo ${S.temporada}).`);
+  if (r.invalidos) r.avisos.push(`${r.invalidos} valores no válidos se han ignorado (solo se aceptan 1, 2, 3 o 4).`);
+  if (r.antiguas) r.avisos.push(`${r.antiguas} fichas ignoradas: el archivo es más antiguo que la ficha que ya tenías (no se ha pisado nada).`);
+  if (r.menos) r.avisos.push(`${r.menos} fichas sustituidas tienen menos indicadores valorados que la anterior. Si no es lo esperado, usa «Recuperar un estado anterior» en Gestión.`);
+  S.importaciones.unshift({ archivo, fecha: r.fecha, equipo: r.equipo, evaluador: r.evaluador, trimestre: r.trimestre, nuevas: r.nuevas, actualizadas: r.actualizadas });
+  S.importaciones = S.importaciones.slice(0, 80);
+  return r;
+}
+function mostrarResultados(rs) {
+  guardar(); render();
+  const zona = document.getElementById('resultados'); if (!zona) return;
+  zona.innerHTML = rs.map(r => `<div class="tarjeta res"><strong>${esc(r.archivo)}</strong>${r.error ? `<span class="e">${esc(r.error)}</span>` :
+    `<span>${esc(r.equipo || '–')} · ${esc(r.evaluador)} · ${esc(r.trimestre)}.º trimestre</span><span class="nota">${r.nuevas} fichas nuevas · ${r.actualizadas} actualizadas · ${r.vacias} sin valorar (ignoradas)${r.antiguas ? ' · ' + r.antiguas + ' ignoradas por antiguas' : ''}</span>${r.avisos.map(a => `<span class="nota">• ${esc(a)}</span>`).join('')}`}</div>`).join('');
+}
+function importarArchivos(files) {
+  const lista = [...files]; if (!lista.length) return;
+  instantanea('Antes de importar ' + lista.length + ' archivo(s) CSV');
+  Promise.all(lista.map(f => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(importarTexto(fr.result, f.name)); fr.onerror = () => res({ archivo: f.name, error: 'No se pudo leer el archivo.' }); fr.readAsText(f, 'utf-8'); })))
+    .then(mostrarResultados);
+}
+
+/* ---------- gestión ---------- */
+const urlEntrenador = () => { if (S.urlEntrenador) return S.urlEntrenador; try { return new URL('../entrenador/', location.href).href; } catch (e) { return ''; } };
+function vistaGestion() {
+  const activos = S.jugadores.filter(j => !j.baja).length, snaps = almacen.leer(KS) || [];
+  const filtro = UI.filtroEq || '', busca = (UI.busca || '').toLowerCase();
+  const js = S.jugadores.filter(j => (!filtro || (esPort(filtro) ? !!j.portero : j.equipoId === filtro)) && (!busca || j.nombre.toLowerCase().includes(busca))).sort(porNombre);
+  return `<div class="tit"><div><h1>Gestión</h1><p>Equipos, jugadores, plantillas para los entrenadores y copias de seguridad.</p></div></div>
+  <div class="dos">
+  <section class="tarjeta panel"><h2>Plantillas para entrenadores</h2><p class="nota">Cada entrenador recibe su propio mensaje y evalúa por su cuenta; el panel hace la media. Si mueves o añades jugadores, reenvía.</p>
+    <div class="lg">${S.equipos.map(e => `<div class="it" style="flex-wrap:wrap"><div class="t"><span>${esc(e.nombre)}</span><small>${plantillaDe(e.id).length} ${esPort(e.id) ? 'porteros' : 'jugadores'}</small></div>
+      <div class="acciones">${botonesPlantilla(e.id)}</div></div>`).join('')}</div></section>
+  <section class="tarjeta panel"><h2>Equipos y entrenadores</h2><p class="nota">El identificador de cada equipo no cambia nunca.</p>
+    <div class="lg">${S.equipos.map(e => `<div class="it"><div class="t"><span>${esc(e.nombre)}${e.modalidad ? ` <span class="subt">· ${MODALIDAD[e.modalidad]}</span>` : ''}</span><small>${esc(e.entrenadores.map(x => x.nombre).join(' · ') || 'Sin entrenadores')}</small></div><button class="btn" data-editeq="${esc(e.id)}">Editar</button></div>`).join('')}</div>
+    <div class="acciones" style="margin-top:12px"><button class="btn prim" id="nuevo-eq">Nuevo equipo</button><button class="btn" id="mover-todos">Mover todos los jugadores de un equipo</button></div></section>
+  </div>
+  <section class="tarjeta panel" style="margin-top:16px"><h2>Jugadores</h2><p class="nota">${activos} activos. Al añadir o editar un jugador, marca «Es portero» para que aparezca también en Porteros con el mismo ID.</p>
+    <div class="filtros" style="margin-bottom:10px"><label for="g-busca">Buscar<input id="g-busca" value="${esc(UI.busca || '')}" placeholder="Nombre"></label>
+      <label for="g-eq">Equipo<select id="g-eq"><option value="">Todos</option>${S.equipos.map(e => `<option value="${esc(e.id)}" ${e.id === filtro ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label><button class="btn prim" id="nuevo-j">Nuevo jugador</button></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Jugador</th><th>Equipo</th><th>Portero</th><th>ID</th><th></th></tr></thead><tbody>
+    ${js.map(j => `<tr><td>${esc(j.nombre)}${j.baja ? ' <span class="etq">Baja</span>' : ''}</td><td>${esc(j.equipoId ? origenDe(j) : '—')}</td><td>${j.portero ? MODALIDAD[j.portero] : ''}</td><td>${esc(j.id)}</td><td><button class="btn" data-editj="${esc(j.id)}">Editar</button></td></tr>`).join('') || '<tr><td colspan="5" class="nota">No hay jugadores con ese filtro.</td></tr>'}
+    </tbody></table></div></section>
+  <div class="dos" style="margin-top:16px">
+  <section class="tarjeta panel"><h2>Carga inicial de jugadores</h2><p class="nota">Restaura el archivo de datos iniciales en «Copia de seguridad», o importa un CSV con las columnas <b>equipo;jugador;entrenador;entrenador2;portero</b> (portero: F8, F11 o vacío).</p>
+    <div class="acciones"><label class="btn prim" for="f-listado">Importar listado</label><input type="file" id="f-listado" accept=".csv,text/csv,text/plain" hidden><button class="btn" id="modelo">Descargar modelo</button></div></section>
+  <section class="tarjeta panel"><h2>Temporada y enlace</h2>
+    <div class="modal-cuerpo"><label for="g-temp">Temporada actual<input id="g-temp" value="${esc(S.temporada)}"></label>
+    <label for="g-url">Enlace de la app del entrenador<input id="g-url" value="${esc(urlEntrenador())}"></label>
+    <button class="btn" id="guardar-conf">Guardar</button></div></section>
+  </div>
+  <section class="tarjeta panel" style="margin-top:16px"><h2>Copia de seguridad</h2><p class="nota">Los datos viven en este navegador (no hay servidor). Exporta una copia después de cada importación y guárdala en tu correo o en la nube. ${S.ultimaCopia ? 'Última copia: <b>' + esc(fechaES(S.ultimaCopia.slice(0, 10))) + '</b>.' : '<b>Todavía no has exportado ninguna.</b>'}</p>
+    <div class="acciones"><button class="btn prim" id="copia">Exportar copia (.json)</button><label class="btn" for="f-copia">Restaurar copia o datos iniciales</label><input type="file" id="f-copia" accept=".json,application/json" hidden>
+    <button class="btn" id="exp-todo">Exportar todas las fichas (CSV)</button>
+    ${S.jugadores.length ? '' : '<button class="btn" id="demo">Cargar datos de demostración</button>'}<button class="btn peligro" id="borrar">Borrar todo</button></div></section>
+  <section class="tarjeta panel" style="margin-top:16px"><h2>Recuperar un estado anterior</h2><p class="nota">Antes de importar, restaurar, mover jugadores o borrar, el panel guarda solo el estado anterior (los 3 últimos). Si algo sale mal, vuelves atrás aquí.</p>
+    ${snaps.length ? `<div class="lg">${snaps.map((x, i) => `<div class="it"><div class="t"><span>${esc(x.motivo)}</span><small>${esc(new Date(x.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }))} · ${x.estado.jugadores.length} jugadores · ${Object.keys(x.estado.evals).length} fichas</small></div><button class="btn" data-snap="${i}">Recuperar</button></div>`).join('')}</div>` : '<p class="nota">Todavía no hay ninguno.</p>'}</section>`;
+}
+async function enviarPlantilla(id, evId) {
+  const e = equipo(id), ev = e.entrenadores.find(x => x.id === evId); const pl = plantillaDe(id);
+  if (!pl.length) { aviso(esPort(id) ? 'No hay porteros marcados' : 'Este equipo no tiene jugadores'); return; }
+  const jugadores = pl.map(j => esPort(id) ? { id: j.id, nombre: j.nombre, mod: j.portero, origen: origenDe(j) } : { id: j.id, nombre: j.nombre });
+  const codigo = codificarPlantilla({ temporada: S.temporada, equipo: { id: e.id, nombre: e.nombre, modalidad: e.modalidad || '' }, evaluador: ev, jugadores, generada: new Date().toISOString() });
+  const url = urlEntrenador();
+  const msg = `A.D. Pliego · Plantilla de ${e.nombre} para ${ev.nombre} (${S.temporada}) · ${pl.length} jugadores\n\n1) Abre la app del entrenador e instálala en tu móvil (Añadir a pantalla de inicio):\n${url}\n\n2) Abre la app desde el icono, toca «Cargar plantilla» y pega este mensaje entero. Es personal: tu compañero recibe el suyo.\n\n${codigo}`;
+  const hecho = () => { e.pendiente = (e.pendiente || []).filter(x => x !== evId); guardar(); };
+  await dialogo({ titulo: `${e.nombre} · ${ev.nombre}`,
+    html: `<p class="nota">Envía este mensaje solo a ${esc(ev.nombre)}. Lleva los ${pl.length} jugadores con sus IDs y le identifica como evaluador.</p><textarea readonly rows="6">${esc(msg)}</textarea>
+      <div class="acciones"><a class="btn amar" id="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Abrir en WhatsApp</a>
+      <button class="btn" id="cp">Copiar mensaje</button><button class="btn" id="dl">Descargar archivo</button></div>`,
+    botones: [{ texto: 'Cerrar', valor: true }],
+    alAbrir: f => {
+      f.querySelector('#wa').addEventListener('click', hecho);
+      f.querySelector('#cp').onclick = async () => { aviso(await copiarTexto(msg) ? 'Mensaje copiado' : 'No se pudo copiar'); hecho(); };
+      f.querySelector('#dl').onclick = () => { descargar(`plantilla_${slug(e.id)}_${slug(ev.nombre)}.txt`, msg, 'text/plain;charset=utf-8'); hecho(); };
+    } });
+  render();
+}
+async function editarEquipo(id) {
+  const e = id ? equipo(id) : null, port = e && esPort(e.id);
+  const ents = e ? e.entrenadores : [];
+  const r = await dialogo({ titulo: e ? 'Editar ' + e.nombre : 'Nuevo equipo',
+    html: `<label for="d-n">Nombre<input id="d-n" value="${esc(e?.nombre || '')}"></label>
+      ${port ? '' : `<label for="d-m">Modalidad<select id="d-m">${['F8', 'F11'].map(m => `<option value="${m}" ${e?.modalidad === m ? 'selected' : ''}>${MODALIDAD[m]}</option>`).join('')}</select></label>`}
+      ${[0, 1, 2].map(i => `<label for="d-e${i}">Entrenador/a ${i + 1}${i === 2 ? ' (opcional)' : ''}<input id="d-e${i}" value="${esc(ents.find(x => x.id === 'E' + (i + 1))?.nombre || '')}"></label>`).join('')}
+      <p class="nota">Cada entrenador evalúa por separado; el panel hace la media de sus valoraciones.${e ? ' ID ' + esc(e.id) + '.' : ''}</p>`,
+    botones: [...(e && !port && !S.jugadores.some(j => j.equipoId === e.id) && !Object.values(S.evals).some(x => x.ctx === e.id) ? [{ texto: 'Eliminar', clase: 'peligro', valor: 'eliminar' }] : []),
+      { texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'prim', valor: f => { const n = f.querySelector('#d-n').value.trim(); if (!n) { aviso('Escribe un nombre'); return undefined; }
+        return { n, m: f.querySelector('#d-m')?.value || null, ents: [0, 1, 2].map(i => ({ id: 'E' + (i + 1), nombre: f.querySelector('#d-e' + i).value.trim() })).filter(x => x.nombre) }; } }] });
+  if (!r) return;
+  if (r === 'eliminar') S.equipos = S.equipos.filter(x => x !== e);
+  else if (e) { const cambia = e.nombre !== r.n || JSON.stringify(e.entrenadores) !== JSON.stringify(r.ents); e.nombre = r.n; if (!port) e.modalidad = r.m; e.entrenadores = r.ents;
+    if (cambia && plantillaDe(e.id).length) marcarPendiente(e.id); }
+  else { let base = slug(r.n).toUpperCase().replace(/-/g, '').slice(0, 4) || 'EQ', nid = base, i = 2; while (equipo(nid)) nid = base + i++;
+    S.equipos.splice(S.equipos.findIndex(x => esPort(x.id)), 0, { id: nid, nombre: r.n, modalidad: r.m, entrenadores: r.ents, pendiente: [] }); }
+  guardar(); render();
+}
+async function editarJugador(jid) {
+  const j = jid ? jugador(jid) : null;
+  const eqDef = j ? j.equipoId : (UI.filtroEq && !esPort(UI.filtroEq) ? UI.filtroEq : equiposCampo()[0]?.id);
+  const r = await dialogo({ titulo: j ? 'Editar jugador' : 'Nuevo jugador',
+    html: `<label for="d-n">Nombre y apellidos<input id="d-n" value="${esc(j?.nombre || '')}"></label>
+      <label for="d-q">Equipo<select id="d-q">${equiposCampo().map(e => `<option value="${esc(e.id)}" data-mod="${e.modalidad || ''}" ${e.id === eqDef ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}<option value="" data-mod="" ${j && !j.equipoId ? 'selected' : ''}>Sin equipo de campo (solo portero)</option></select></label>
+      <label class="chk"><input type="checkbox" id="d-p" ${j?.portero || (!j && UI.filtroEq === ID_PORTEROS) ? 'checked' : ''}> Es portero (se incluye también en Porteros con el mismo ID)</label>
+      <label for="d-pm">Modalidad de portero<select id="d-pm">${['F8', 'F11'].map(m => `<option value="${m}" ${(j?.portero || equipo(eqDef)?.modalidad) === m ? 'selected' : ''}>${MODALIDAD[m]}</option>`).join('')}</select></label>
+      ${j ? `<label class="chk"><input type="checkbox" id="d-b" ${j.baja ? 'checked' : ''}> Dar de baja (deja de aparecer en las plantillas; se conserva su historial)</label><p class="nota">ID ${esc(j.id)}</p>` : ''}`,
+    alAbrir: f => {
+      const q = f.querySelector('#d-q'), p = f.querySelector('#d-p'), pm = f.querySelector('#d-pm'), lab = pm.closest('label');
+      let tocado = !!j?.portero;
+      const sync = () => { lab.hidden = !p.checked; if (!q.value) { p.checked = true; lab.hidden = false; } };
+      q.onchange = () => { const m = q.selectedOptions[0].dataset.mod; if (m && !tocado) pm.value = m; sync(); };
+      pm.onchange = () => { tocado = true; }; p.onchange = sync; sync();
+    },
+    botones: [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'prim', valor: f => { const n = f.querySelector('#d-n').value.trim(); if (!n) { aviso('Escribe un nombre'); return undefined; }
+      const q = f.querySelector('#d-q').value, p = f.querySelector('#d-p').checked;
+      if (!q && !p) { aviso('Un jugador sin equipo de campo tiene que ser portero'); return undefined; }
+      return { n, q, p: p ? f.querySelector('#d-pm').value : null, b: !!f.querySelector('#d-b')?.checked }; } }] });
+  if (!r) return;
+  if (!j) {
+    const clave = x => slug(x).toLowerCase(), dup = S.jugadores.find(x => clave(x.nombre) === clave(r.n));
+    if (dup) {
+      const dec = await dialogo({ titulo: 'Ya existe un jugador con ese nombre', html: `<p><b>${esc(dup.nombre)}</b> · ID ${esc(dup.id)} · ${esc(dup.equipoId ? origenDe(dup) : 'Sin equipo de campo')}${dup.portero ? ' · portero ' + MODALIDAD[dup.portero] : ''}.</p><p>Si es el mismo niño, edítalo en lugar de crear otro: así mantiene su ID, su historial y su correspondencia con Porteros.</p>`,
+        botones: [{ texto: 'Cancelar', valor: null }, { texto: 'Crear otro igualmente', valor: 'crear' }, { texto: 'Editar el existente', valor: 'editar', clase: 'prim' }] });
+      if (dec === 'editar') return editarJugador(dup.id);
+      if (dec !== 'crear') return;
+    }
+  }
+  if (j) {
+    if (j.nombre !== r.n || j.equipoId !== r.q || j.baja !== r.b) marcarPendiente(j.equipoId, r.q);
+    if ((j.portero || null) !== r.p || ((j.portero || r.p) && (j.nombre !== r.n || j.baja !== r.b || j.equipoId !== r.q))) marcarPendiente(ID_PORTEROS);
+    j.nombre = r.n; j.equipoId = r.q; j.portero = r.p; j.baja = r.b;
+  } else { S.jugadores.push({ id: nuevoIdJugador(), nombre: r.n, equipoId: r.q, portero: r.p, baja: false }); marcarPendiente(r.q); if (r.p) marcarPendiente(ID_PORTEROS); }
+  guardar(); render(); aviso(j ? 'Jugador actualizado' : r.p ? 'Jugador añadido a su equipo y a Porteros' : 'Jugador añadido');
+}
+async function moverTodos() {
+  const opc = equiposCampo().map(e => `<option value="${esc(e.id)}">${esc(e.nombre)} (${plantillaDe(e.id).length})</option>`).join('');
+  const r = await dialogo({ titulo: 'Mover todos los jugadores', html: `<label for="d-o">Desde<select id="d-o">${opc}</select></label><label for="d-d">Hacia<select id="d-d">${opc}</select></label><p class="nota">Útil al cambiar de temporada o al fusionar equipos. Las fichas ya importadas siguen asociadas al equipo en el que se evaluaron. Los porteros siguen siéndolo.</p>`,
+    botones: [{ texto: 'Cancelar', valor: null }, { texto: 'Mover', clase: 'prim', valor: f => { const o = f.querySelector('#d-o').value, d = f.querySelector('#d-d').value; if (o === d) { aviso('Elige dos equipos distintos'); return undefined; } return { o, d }; } }],
+    alAbrir: f => { f.querySelector('#d-d').selectedIndex = Math.min(1, equiposCampo().length - 1); } });
+  if (!r) return;
+  instantanea('Antes de mover todos los jugadores');
+  const lista = plantillaDe(r.o); lista.forEach(j => j.equipoId = r.d); marcarPendiente(r.o, r.d); if (lista.some(j => j.portero)) marcarPendiente(ID_PORTEROS);
+  guardar(); render(); aviso(`${lista.length} jugadores movidos a ${equipo(r.d).nombre}`);
+}
+function importarListado(texto) {
+  const { cabecera, datos } = parsearCSV(texto);
+  if (!cabecera.includes('equipo') || !cabecera.includes('jugador')) { aviso('El listado necesita las columnas equipo y jugador'); return; }
+  instantanea('Antes de importar el listado de jugadores');
+  const norm = s => slug(s).toLowerCase();
+  let nuevos = 0, repes = 0, eqNuevos = 0;
+  datos.forEach(f => {
+    if (!f.jugador) return;
+    const por = /^f?11$/i.test(f.portero || '') ? 'F11' : /^f?8$/i.test(f.portero || '') ? 'F8' : null;
+    let e = f.equipo ? S.equipos.find(x => x.id.toLowerCase() === f.equipo.toLowerCase() || norm(x.nombre) === norm(f.equipo)) : null;
+    if (e && esPort(e.id)) e = null;
+    if (!e && f.equipo) { let base = slug(f.equipo).toUpperCase().replace(/-/g, '').slice(0, 4) || 'EQ', nid = base, i = 2; while (equipo(nid)) nid = base + i++;
+      e = { id: nid, nombre: f.equipo, modalidad: 'F8', entrenadores: [], pendiente: [] }; S.equipos.splice(S.equipos.findIndex(x => esPort(x.id)), 0, e); eqNuevos++; }
+    if (!e && !por) return;
+    if (e) [f.entrenador, f.entrenador2].forEach((n, i) => { if (n && !e.entrenadores.some(x => x.id === 'E' + (i + 1))) e.entrenadores.push({ id: 'E' + (i + 1), nombre: n }); });
+    const existe = S.jugadores.find(j => (e ? j.equipoId === e.id : !j.equipoId) && norm(j.nombre) === norm(f.jugador));
+    if (existe) { if (por && !existe.portero) { existe.portero = por; marcarPendiente(ID_PORTEROS); } repes++; return; }
+    S.jugadores.push({ id: nuevoIdJugador(), nombre: f.jugador, equipoId: e ? e.id : '', portero: por, baja: false });
+    if (e) marcarPendiente(e.id); if (por) marcarPendiente(ID_PORTEROS); nuevos++;
+  });
+  guardar(); render(); aviso(`${nuevos} jugadores añadidos${eqNuevos ? ` · ${eqNuevos} equipos nuevos` : ''}${repes ? ` · ${repes} ya existían` : ''}`);
+}
+function cargarDemo() {
+  let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const notas = ['Gran mejora en la comunicación con sus compañeros.', 'Debe trabajar la concentración en los entrenamientos.', 'Muy buena actitud tras los errores.', 'Necesita reforzar el pie no dominante.', 'Lidera con el ejemplo en el esfuerzo diario.'];
+  const port = equipo(ID_PORTEROS); port.entrenadores = [{ id: 'E1', nombre: 'Entrenador/a de porteros' }];
+  const evaluar = (j, ctx, eq, base, mejora, sesgo, mod) => eq.entrenadores.forEach(ev => { const rigor = (rnd() - .5) * .5; TRI.forEach(t => {
+    const v = {}, obs = {};
+    INDICADORES.forEach(ind => { v[ind.id] = Math.max(1, Math.min(4, Math.round(base + rigor + sesgo[ind.area] + mejora * (t - 1) + (rnd() - .5) * 1.1))); });
+    if (rnd() < .3) obs[INDICADORES[Math.floor(rnd() * INDICADORES.length)].id] = notas[Math.floor(rnd() * notas.length)];
+    S.evals[`${S.temporada}|${t}|${ctx}|${j.id}|${ev.id}`] = { temporada: S.temporada, trimestre: t, ctx, equipoNombre: eq.nombre, evaluadorId: ev.id, evaluador: ev.nombre, jugadorId: j.id, jugador: j.nombre,
+      modalidad: mod, fecha: ['2026-12-15', '2027-03-20', '2027-06-12'][t - 1], v, obs, importado: new Date().toISOString() }; }); });
+  equiposCampo().forEach(e => {
+    e.entrenadores = [{ id: 'E1', nombre: 'Entrenador/a 1' }, { id: 'E2', nombre: 'Entrenador/a 2' }];
+    const n = 14 + Math.floor(rnd() * 5);
+    for (let i = 1; i <= n; i++) {
+      const j = { id: nuevoIdJugador(), nombre: `Jugador/a ${String(i).padStart(2, '0')} · ${e.nombre}`, equipoId: e.id, portero: i <= 2 ? e.modalidad : null, baja: false }; S.jugadores.push(j);
+      const base = 1.7 + rnd() * 1.1, mejora = 0.05 + rnd() * 0.35, sesgo = { A: rnd() - .5, B: rnd() - .5, C: rnd() - .5, D: rnd() * .6 - .1 };
+      evaluar(j, e.id, e, base, mejora, sesgo, e.modalidad);
+      if (j.portero) evaluar(j, ID_PORTEROS, port, base, mejora, sesgo, j.portero);
+    }
+  });
+  S.demo = true; guardar(); location.hash = 'equipos'; render(); aviso('Datos de demostración cargados');
+}
+
+/* ---------- enrutado y eventos ---------- */
+function render() {
+  observadores.forEach(o => o.disconnect()); observadores = []; FIGS.clear(); tip.style.display = 'none';
+  const h = location.hash.replace(/^#/, '') || 'equipos';
+  let sec = 'equipos', html, mj;
+  if (h.startsWith('equipo-')) html = vistaEquipo(h.slice(7));
+  else if ((mj = /^jugador-(.+?)(-portero)?$/.exec(h))) html = vistaJugador(mj[1], mj[2] ? 'portero' : 'campo');
+  else if (h === 'graficas') { sec = 'graficas'; html = vistaGraficas(); }
+  else if (h === 'importar') { sec = 'importar'; html = vistaImportar(); }
+  else if (h === 'gestion') { sec = 'gestion'; html = vistaGestion(); }
+  else html = vistaEquipos();
+  document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.s === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.getElementById('subcab').textContent = 'Panel del director deportivo · Temporada ' + S.temporada;
+  vista.innerHTML = bannerCopia() + (S.demo ? '<div class="demo"><span>Estás viendo <b>datos de demostración</b>. Bórralos antes de cargar los reales.</span><button class="btn" id="quitar-demo">Quitar datos de demostración</button></div>' : '') + html;
+  montarFiguras(); enlazar();
+}
+let ultimaVista = '';
+window.addEventListener('hashchange', () => { render(); const h = location.hash; if (h !== ultimaVista) window.scrollTo(0, 0); ultimaVista = h; });
+function enlazar() {
+  const $ = s => vista.querySelector(s);
+  const hash = location.hash.replace('#', '');
+  if ($('#banner-copia')) $('#banner-copia').onclick = exportarCopia;
+  vista.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { const [jid, tipo, ctx] = b.dataset.pref.split('|'); UI.pref[jid + '|' + tipo] = ctx; render(); });
+  vista.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { if (b.dataset.prefctx) { const [jid, tipo, ctx] = b.dataset.prefctx.split('|'); UI.pref[jid + '|' + tipo] = ctx; } location.hash = b.dataset.ir; });
+  vista.querySelectorAll('[data-plantilla]').forEach(b => b.onclick = () => enviarPlantilla(b.dataset.plantilla, b.dataset.ev));
+  vista.querySelectorAll('[data-tri]').forEach(b => b.onclick = () => {
+    const mj = /^jugador-(.+?)(-portero)?$/.exec(hash);
+    const k = mj ? 'j' + mj[1] + (vista.querySelector('[data-ctx][aria-pressed=true]')?.dataset.ctx || (mj[2] ? 'portero' : 'campo')) : 'e' + hash.slice(7);
+    UI.tri[k] = +b.dataset.tri; render(); });
+  vista.querySelectorAll('[data-ctx]').forEach(b => b.onclick = () => { const mj = /^jugador-(.+?)(-portero)?$/.exec(hash); location.replace('#jugador-' + mj[1] + (b.dataset.ctx === 'portero' ? '-portero' : '')); });
+  vista.querySelectorAll('[data-graf-eq]').forEach(b => b.onclick = () => { UI.g.nivel = 'equipo'; UI.g.equipo = b.dataset.grafEq; UI.g.mod = ''; location.hash = 'graficas'; });
+  vista.querySelectorAll('[data-nivel]').forEach(b => b.onclick = () => { UI.g.nivel = b.dataset.nivel; render(); });
+  vista.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { UI.g.mod = b.dataset.mod; UI.g.jugador = null; render(); });
+  vista.querySelectorAll('[data-gtri]').forEach(b => b.onclick = () => { UI.g.tri = +b.dataset.gtri; render(); });
+  if ($('#f-eq')) $('#f-eq').onchange = e => { UI.g.equipo = e.target.value; UI.g.jugador = null; UI.g.mod = ''; render(); };
+  if ($('#f-j')) $('#f-j').onchange = e => { UI.g.jugador = e.target.value; render(); };
+  if ($('#quitar-demo')) $('#quitar-demo').onclick = async () => { if (await dialogo({ titulo: 'Quitar datos de demostración', html: '<p>Se borrarán todos los equipos, jugadores y fichas de ejemplo y quedará el panel vacío.</p>', botones: [{ texto: 'Cancelar', valor: false }, { texto: 'Quitar', clase: 'prim', valor: true }] })) { instantanea('Antes de quitar los datos de demostración'); S = nuevoEstado(); guardar(); render(); } };
+  // importar
+  const drop = $('#drop');
+  if (drop) {
+    $('#f-csv').onchange = e => { importarArchivos(e.target.files); e.target.value = ''; };
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('sobre'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('sobre'); }));
+    drop.addEventListener('drop', e => importarArchivos(e.dataTransfer.files));
+    $('#imp-pegado').onclick = () => { const t = $('#pegado').value; if (t.trim()) { instantanea('Antes de importar texto pegado'); mostrarResultados([importarTexto(t, 'Texto pegado')]); } };
+  }
+  // gestión
+  vista.querySelectorAll('[data-editeq]').forEach(b => b.onclick = () => editarEquipo(b.dataset.editeq));
+  vista.querySelectorAll('[data-editj]').forEach(b => b.onclick = () => editarJugador(b.dataset.editj));
+  if ($('#nuevo-eq')) {
+    vista.querySelectorAll('[data-snap]').forEach(b => b.onclick = async () => {
+      const x = (almacen.leer(KS) || [])[+b.dataset.snap]; if (!x) return;
+      if (await dialogo({ titulo: 'Recuperar estado anterior', html: `<p>Vuelves al estado de <b>${esc(new Date(x.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }))}</b> (${esc(x.motivo)}): ${x.estado.jugadores.length} jugadores y ${Object.keys(x.estado.evals).length} fichas. El estado actual también se guarda por si quieres volver.</p>`,
+        botones: [{ texto: 'Cancelar', valor: false }, { texto: 'Recuperar', clase: 'prim', valor: true }] })) { const elegido = x.estado; instantanea('Antes de recuperar un estado anterior'); S = elegido; fijarCopia(1, S.ultimaCopia || ''); render(); aviso('Estado recuperado'); } });
+    $('#nuevo-eq').onclick = () => editarEquipo(null);
+    $('#nuevo-j').onclick = () => editarJugador(null);
+    $('#mover-todos').onclick = moverTodos;
+    let hb; $('#g-busca').oninput = e => { clearTimeout(hb); hb = setTimeout(() => { UI.busca = e.target.value; render(); const i = $('#g-busca'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+    $('#g-eq').onchange = e => { UI.filtroEq = e.target.value; render(); };
+    $('#f-listado').onchange = e => { const f = e.target.files[0]; if (f) { const fr = new FileReader(); fr.onload = () => importarListado(fr.result); fr.readAsText(f, 'utf-8'); } e.target.value = ''; };
+    $('#modelo').onclick = () => guardarArchivo('modelo_listado_jugadores.csv', '﻿equipo;jugador;entrenador;entrenador2;portero\r\nALEA;Nombre Apellido Apellido;Entrenador 1;Entrenador 2;\r\nALEA;Nombre del portero;Entrenador 1;Entrenador 2;F8\r\n;Portero sin equipo de campo;;;F8\r\n', 'text/csv;charset=utf-8');
+    $('#guardar-conf').onclick = () => { const t = $('#g-temp').value.trim(); if (t) S.temporada = t; S.urlEntrenador = $('#g-url').value.trim(); guardar(); render(); aviso('Guardado'); };
+    $('#copia').onclick = exportarCopia;
+    $('#f-copia').onchange = e => { const f = e.target.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = async () => {
+      try { const o = JSON.parse(fr.result); if (o.tipo !== 'adp-copia' || o.v !== 2 || !o.estado?.equipos) throw 0;
+        const fichasAct = Object.keys(S.evals).length, conserva = o.inicial && fichasAct > 0;
+        if (await dialogo({ titulo: o.inicial ? 'Cargar datos iniciales' : 'Restaurar copia',
+          html: `<p>${o.inicial ? 'Datos iniciales' : 'Copia del ' + esc(fechaES((o.fecha || '').slice(0, 10)))}: ${o.estado.equipos.length} grupos, ${o.estado.jugadores.length} jugadores y ${Object.keys(o.estado.evals).length} fichas.</p>${conserva ? `<p><b>Se conservarán tus ${fichasAct} fichas actuales</b>, pero los equipos y jugadores volverán a ser los del archivo inicial (se pierden altas y cambios de equipo hechos desde entonces).</p>` : '<p>Sustituirá todos los datos actuales.</p>'}<p class="nota">Antes se guarda una instantánea: podrás volver atrás desde Gestión.</p>`,
+          botones: [{ texto: 'Cancelar', valor: false }, { texto: o.inicial ? 'Cargar' : 'Restaurar', clase: 'prim', valor: true }] })) {
+          instantanea(o.inicial ? 'Antes de cargar los datos iniciales' : 'Antes de restaurar una copia');
+          const viejo = S; S = o.estado;
+          if (conserva) { S.evals = viejo.evals; S.importaciones = viejo.importaciones; }
+          fijarCopia(o.inicial ? 1 : 0, o.inicial ? (viejo.ultimaCopia || '') : (o.fecha || ''));
+          location.hash = 'equipos'; render(); aviso(o.inicial ? 'Datos iniciales cargados' : 'Copia restaurada'); }
+      } catch (err) { aviso('Ese archivo no es una copia válida'); } }; fr.readAsText(f); e.target.value = ''; };
+    $('#exp-todo').onclick = () => { const filas = Object.values(S.evals).sort((a, b) => a.temporada.localeCompare(b.temporada) || a.trimestre - b.trimestre || String(a.ctx).localeCompare(b.ctx) || a.jugador.localeCompare(b.jugador, 'es') || String(a.evaluadorId).localeCompare(b.evaluadorId)).map(e => {
+        const f = { temporada: e.temporada, trimestre: e.trimestre, equipo_id: e.ctx, equipo: e.equipoNombre, evaluador_id: e.evaluadorId, evaluador: e.evaluador, jugador_id: e.jugadorId, jugador: e.jugador, modalidad: e.modalidad, fecha: e.fecha };
+        INDICADORES.forEach(i => { f[i.id] = e.v?.[i.id] || ''; f['obs_' + i.id] = e.obs?.[i.id] || ''; }); return f; });
+      if (!filas.length) { aviso('No hay fichas que exportar'); return; }
+      guardarArchivo(`ADPliego_todas_las_fichas_${hoyISO()}.csv`, construirCSV(filas), 'text/csv;charset=utf-8'); };
+    if ($('#demo')) $('#demo').onclick = cargarDemo;
+    $('#borrar').onclick = async () => { if (await dialogo({ titulo: '¿Borrar todos los datos?', html: '<p>Se borrarán equipos, jugadores y fichas de este navegador. Exporta antes una copia si la necesitas.</p>', botones: [{ texto: 'Cancelar', valor: false }, { texto: 'Borrar todo', clase: 'prim', valor: true }] })) { instantanea('Antes de borrar todos los datos'); S = nuevoEstado(); guardar(); render(); } };
+  }
+}
+render();
+registrarSW();
+}
+</script>
+</body>
+</html>

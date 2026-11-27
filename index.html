@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f2c200">
+<link rel="icon" href="icons/entrenador-192.png">
+<title>A.D. Pliego · Evaluación</title>
+<style>
+/* VOICE: puerta de entrada sencilla; IDEA: la cabecera amarilla de la ficha del club; PICTURE: las dos apps como dos tarjetas grandes;
+   COLOUR/TYPE: amarillo club, negro, blanco; sans del sistema; LAYOUT: banda + dos tarjetas que se apilan en móvil */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f3ef;color:#111110;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#f2c200;padding:40px max(20px,6vw) 48px}
+header .in,main{max-width:900px;margin:0 auto}
+small{font-weight:700;font-size:14px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:8px 0 8px;text-wrap:balance}
+header p{margin:0;max-width:56ch;font-size:17px}
+main{padding:0 max(20px,6vw) 48px;margin-top:-24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+a.card{display:grid;gap:8px;background:#fff;border:1px solid #e1e0d9;border-radius:18px;padding:24px;color:inherit;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+a.card:hover{border-color:#111110}
+a.card h2{margin:0;font-size:24px}
+a.card span{color:#52514e}
+a.card b{margin-top:8px;display:inline-flex;align-self:start;background:#111110;color:#fff;padding:10px 18px;border-radius:12px}
+section{grid-column:1/-1;color:#52514e;font-size:15px}
+section h3{color:#111110;margin:8px 0 4px;font-size:16px}
+</style>
+</head>
+<body>
+<header><div class="in"><small>A.D. PLIEGO · TEMPORADA 2026/27</small><h1>Ficha de evaluación trimestral</h1>
+<p>Evaluar para acompañar, mejorar y crecer. No comparar ni etiquetar.</p></div></header>
+<main>
+  <a class="card" href="entrenador/"><h2>App del entrenador</h2><span>Evalúa a los jugadores de tu equipo y envía el CSV por WhatsApp.</span><b>Abrir</b></a>
+  <a class="card" href="director/"><h2>Panel del director</h2><span>Importa los CSV de cada equipo y consulta jugadores, equipos y gráficas.</span><b>Abrir</b></a>
+  <section><h3>Instalar en el móvil</h3>
+  <p><b>Android (Chrome):</b> abre la app y toca «Instalar» o menú ⋮ → «Añadir a pantalla de inicio».<br>
+  <b>iPhone (Safari):</b> abre la app, toca el botón Compartir → «Añadir a pantalla de inicio». Después ábrela siempre desde el icono.</p></section>
+</main>
+</body>
+</html>

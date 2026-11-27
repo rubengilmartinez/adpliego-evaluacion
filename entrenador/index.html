@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2c200">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ADP Entrenador">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/entrenador-192.png">
+<link rel="apple-touch-icon" href="../icons/entrenador-180.png">
+<title>ADP Entrenador</title>
+<style>
+/* VOICE: herramienta de banda, clara y amable; IDEA: la ficha de papel amarilla del club hecha botones;
+   PICTURE: la propia lista de jugadores y la ficha; COLOUR/TYPE: amarillo club + negro, sans del sistema;
+   LAYOUT: una columna, acción principal fija abajo, objetivos táctiles de 44px+ */
+:root{
+  --amarillo:#f2c200;--amarillo-2:#ffe27a;--tinta:#111110;--tinta-2:#52514e;--tenue:#898781;
+  --fondo:#f4f3ef;--sup:#ffffff;--linea:#e1e0d9;--linea-2:#c3c2b7;--ok:#006300;--alerta:#9a5b00;
+  --r:14px;color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;border:1px solid var(--linea-2);border-radius:10px;padding:10px 12px;background:#fff;width:100%}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:3px solid #2a78d6;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--linea-2);background:#fff;font-weight:600;cursor:pointer;text-decoration:none;color:var(--tinta)}
+.btn.prim{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.btn.amar{background:var(--amarillo);border-color:var(--amarillo);color:var(--tinta)}
+.btn.peligro{color:#b42318;border-color:#f0b4ae}
+.btn.ancho{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+.tarjeta{background:var(--sup);border-radius:var(--r);border:1px solid var(--linea)}
+.nota{font-size:14px;color:var(--tinta-2)}
+.etq{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#efeee9;color:var(--tinta-2);white-space:nowrap}
+.etq.ok{background:#e3f1e3;color:var(--ok)}
+.etq.medio{background:#fff3cf;color:var(--alerta)}
+.seg{display:inline-flex;background:#e9e8e2;border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;min-height:38px;min-width:52px;padding:0 12px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--tinta-2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.4;cursor:default}
+#aviso{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#aviso.ver{opacity:1;transform:translate(-50%,0)}
+.modal-fondo{position:fixed;inset:0;background:rgba(17,17,16,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+.modal h2{font-size:20px;margin-bottom:10px}
+.modal-cuerpo{display:grid;gap:12px}
+.modal-cuerpo label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--tinta-2)}
+.modal-botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal-botones .btn{flex:1 1 140px}
+@media(min-width:700px){.modal-fondo{align-items:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.banda{background:var(--amarillo);padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left))}
+.banda .sup{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.02em}
+.banda h1{font-size:30px;margin-top:6px}
+.banda p{margin:2px 0 0;font-size:15px}
+.icono-btn{border:0;background:rgba(0,0,0,.08);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none}
+.icono-btn svg{width:22px;height:22px}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
+.fila-tri{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.progreso{margin:6px 0 16px}
+.barra{height:8px;border-radius:99px;background:#e2e1db;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--tinta);border-radius:99px;transition:width .3s}
+.lista{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.jug{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px;border:1px solid var(--linea);background:#fff;border-radius:14px;cursor:pointer;text-align:left}
+.jug .ini{width:40px;height:40px;border-radius:50%;background:#f1efe6;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.jug .nom{flex:1;font-weight:600;line-height:1.25;display:grid}
+.jug .nom small{font-weight:400;font-size:13px;color:var(--tinta-2)}
+.grupo-t{font-size:15px;margin:18px 2px 8px;display:flex;justify-content:space-between;color:var(--tinta-2)}
+.cambio{border:0;background:rgba(0,0,0,.08);border-radius:10px;padding:6px 10px;font-weight:600;font-size:13px;cursor:pointer;margin-top:8px;min-height:36px}
+.jug .chev{color:var(--tenue)}
+.pie{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--fondo) 30%);padding:22px 16px calc(14px + env(safe-area-inset-bottom))}
+.pie .in{max-width:640px;margin:0 auto;display:grid;gap:6px;text-align:center}
+.pie .btn{min-height:54px;font-size:17px}
+/* ficha del jugador */
+.cab-j{position:sticky;top:0;z-index:5;background:var(--amarillo);padding:calc(8px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
+.cab-j h1{font-size:19px;flex:1}
+.cab-j .cuenta{font-size:13px;font-weight:700;background:rgba(0,0,0,.08);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.leyenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:13px;color:var(--tinta-2);margin:4px 0 14px}
+.leyenda b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--tinta);color:#fff;margin-right:6px;font-size:12px}
+.area{margin-bottom:18px}
+.area h2{font-size:15px;text-transform:none;padding:10px 4px 8px;border-bottom:2px solid var(--tinta);margin-bottom:6px}
+.ind{padding:12px 4px;border-bottom:1px solid var(--linea)}
+.ind .txt{font-weight:500;margin-bottom:8px;line-height:1.3}
+.notas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 46px;gap:6px}
+.notas button{min-height:48px;border-radius:12px;border:1.5px solid var(--linea-2);background:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.notas button[aria-checked=true]{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.notas .obs-b{font-size:13px;font-weight:600;color:var(--tinta-2);display:grid;place-items:center}
+.notas .obs-b.con{background:var(--amarillo-2);border-color:var(--amarillo);color:var(--tinta)}
+.notas .obs-b svg{width:20px;height:20px}
+.ind textarea{margin-top:8px;min-height:64px}
+.nav-j{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.vacio{padding:24px 18px;display:grid;gap:14px}
+.vacio h2{font-size:22px}
+.o{display:flex;align-items:center;gap:10px;color:var(--tenue);font-size:14px}
+.o:before,.o:after{content:"";flex:1;height:1px;background:var(--linea)}
+.menu-l{display:grid;gap:8px}
+.menu-l .btn{justify-content:flex-start}
+#aviso{bottom:calc(112px + env(safe-area-inset-bottom))}
+.enlace{background:none;border:0;color:var(--tinta-2);text-decoration:underline;cursor:pointer;padding:10px;font-size:15px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== A.D. Pliego · núcleo compartido (ficha, CSV, plantilla) ===== */
+const FICHA = {
+  version: 1,
+  escala: { 1: 'Necesita apoyo', 2: 'En proceso', 3: 'Adecuado para su etapa', 4: 'Evolución destacada' },
+  areas: [
+    { id: 'A', nombre: 'Técnico-táctica', items: [
+      ['A1', 'Dominio y control del balón'],
+      ['A2', 'Pase, recepción y conducción'],
+      ['A3', 'Toma de decisiones'],
+      ['A4', 'Comprensión del juego y ocupación de espacios'],
+      ['A5', 'Comportamiento ofensivo y defensivo']] },
+    { id: 'B', nombre: 'Física y motriz', items: [
+      ['B1', 'Coordinación y equilibrio'],
+      ['B2', 'Agilidad y velocidad de reacción'],
+      ['B3', 'Capacidad física adaptada a su edad'],
+      ['B4', 'Hábitos de prevención y cuidado corporal']] },
+    { id: 'C', nombre: 'Psicológica y emocional', items: [
+      ['C1', 'Atención y concentración'],
+      ['C2', 'Confianza y autonomía'],
+      ['C3', 'Aceptación del error y capacidad de aprendizaje'],
+      ['C4', 'Gestión de la frustración y perseverancia']] },
+    { id: 'D', nombre: 'Valores y convivencia', items: [
+      ['D1', 'Respeto a compañeros, rivales y entrenadores'],
+      ['D2', 'Compañerismo y trabajo en equipo'],
+      ['D3', 'Esfuerzo, compromiso y puntualidad'],
+      ['D4', 'Actitud ante la victoria y la derrota']] }
+  ]
+};
+const INDICADORES = FICHA.areas.flatMap(a => a.items.map(([id, nombre]) => ({ id, nombre, area: a.id })));
+const CSV_COLS = ['temporada', 'trimestre', 'equipo_id', 'equipo', 'evaluador_id', 'evaluador', 'jugador_id', 'jugador', 'modalidad', 'fecha',
+  ...INDICADORES.map(i => i.id), ...INDICADORES.map(i => 'obs_' + i.id)];
+/* id, nombre, modalidad. PORT es el grupo de porteros: su plantilla son los jugadores marcados como porteros */
+const EQUIPOS_BASE = [
+  ['PREA', 'Prebenjamín A', 'F8'], ['PREB', 'Prebenjamín B', 'F8'], ['BENJ', 'Benjamín', 'F8'], ['ALEA', 'Alevín A', 'F8'],
+  ['ALEB', 'Alevín B', 'F8'], ['INFA', 'Infantil', 'F11'], ['CADE', 'Cadete', 'F11'], ['PORT', 'Porteros', null]
+];
+const ID_PORTEROS = 'PORT';
+const MODALIDAD = { F8: 'Fútbol 8', F11: 'Fútbol 11' };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fechaES = iso => { if (!iso) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
+function normFecha(s) {
+  s = String(s || '').trim(); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+}
+const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/* ---------- almacenamiento local ---------- */
+const almacen = {
+  leer(k) { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+  guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ---------- CSV: separador ; · UTF-8 con BOM · CRLF ---------- */
+function csvCampo(v) {
+  const s = String(v ?? '');
+  return /[;"\r\n,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function construirCSV(filas) {
+  const lineas = [CSV_COLS.join(';')];
+  for (const f of filas) lineas.push(CSV_COLS.map(c => csvCampo(f[c])).join(';'));
+  return '﻿' + lineas.join('\r\n') + '\r\n';
+}
+function parsearCSV(texto) {
+  texto = String(texto).replace(/^﻿/, '');
+  const primera = texto.split(/\r?\n/)[0] || '';
+  const cuenta = ch => primera.split(ch).length - 1;
+  const sep = [';', ',', '\t'].sort((a, b) => cuenta(b) - cuenta(a))[0];
+  const filas = []; let fila = [], campo = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+      else campo += c;
+    } else if (c === '"' && campo === '') comillas = true;
+    else if (c === sep) { fila.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texto[i + 1] === '\n') i++;
+      fila.push(campo); campo = ''; filas.push(fila); fila = [];
+    } else campo += c;
+  }
+  if (campo !== '' || fila.length) { fila.push(campo); filas.push(fila); }
+  const limpias = filas.filter(f => f.some(x => x.trim() !== ''));
+  if (!limpias.length) return { cabecera: [], datos: [] };
+  const cabecera = limpias[0].map(h => h.trim().toLowerCase());
+  const datos = limpias.slice(1).map(f => { const o = {}; cabecera.forEach((h, i) => o[h] = (f[i] ?? '').trim()); return o; });
+  return { cabecera, datos };
+}
+
+/* ---------- Plantilla de equipo: código ADP1.<base64url> ---------- */
+function b64urlCodificar(str) {
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecodificar(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  const bin = atob(s); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function codificarPlantilla(p) {
+  const compacta = { t: 'adp-plantilla', v: 2, temp: p.temporada, eq: [p.equipo.id, p.equipo.nombre, p.equipo.modalidad || ''],
+    ev: [p.evaluador.id, p.evaluador.nombre], j: p.jugadores.map(j => j.mod ? [j.id, j.nombre, j.mod, j.origen || ''] : [j.id, j.nombre]), g: p.generada || hoyISO() };
+  return 'ADP1.' + b64urlCodificar(JSON.stringify(compacta));
+}
+function decodificarPlantilla(texto) {
+  const m = /ADP1\.([A-Za-z0-9_-]+)/.exec(String(texto || ''));
+  if (!m) throw new Error('No se encuentra ningún código de plantilla (empieza por ADP1.)');
+  let o;
+  try { o = JSON.parse(b64urlDecodificar(m[1])); } catch (e) { throw new Error('El código está incompleto o dañado. Cópialo entero.'); }
+  if (o.t !== 'adp-plantilla' || !Array.isArray(o.j) || !Array.isArray(o.eq)) throw new Error('El código no es una plantilla válida.');
+  const ev = Array.isArray(o.ev) ? o.ev : ['E1', o.ent || 'Entrenador/a'];
+  return { temporada: o.temp, equipo: { id: o.eq[0], nombre: o.eq[1], modalidad: o.eq[2] || '' }, evaluador: { id: ev[0], nombre: ev[1] },
+    jugadores: o.j.map(([id, nombre, mod, origen]) => ({ id, nombre, mod: mod || '', origen: origen || '' })), generada: o.g };
+}
+
+/* ---------- utilidades de evaluación ---------- */
+function mediaArea(valores, areaId) {
+  const vs = INDICADORES.filter(i => i.area === areaId).map(i => +valores?.[i.id]).filter(v => v >= 1 && v <= 4);
+  return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+}
+const contarValorados = valores => INDICADORES.filter(i => +valores?.[i.id] >= 1).length;
+const fmt1 = v => v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ',');
+
+/* ---------- compartir / descargar / copiar ---------- */
+function descargar(nombre, contenido, tipo) {
+  try {
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); return true;
+  } catch (e) { return false; }
+}
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
+  }
+}
+async function compartirArchivo(nombre, contenido, tipo, texto) {
+  try {
+    const f = new File([contenido], nombre, { type: tipo });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: nombre, text: texto || '' });
+      return 'compartido';
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return 'cancelado'; }
+  return null;
+}
+
+/* ---------- UI común: aviso flotante y diálogo ---------- */
+function aviso(msg) {
+  let t = document.getElementById('aviso');
+  if (!t) { t = document.createElement('div'); t.id = 'aviso'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('ver'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('ver'), 2600);
+}
+function dialogo({ titulo, html = '', botones = [{ texto: 'Aceptar', valor: true, clase: 'prim' }], alAbrir }) {
+  return new Promise(res => {
+    const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+    fondo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt"></h2><div class="modal-cuerpo">${html}</div><div class="modal-botones"></div></div>`;
+    fondo.querySelector('#mt').textContent = titulo;
+    const zona = fondo.querySelector('.modal-botones');
+    const cerrar = v => { fondo.remove(); document.removeEventListener('keydown', tecla); res(v); };
+    const tecla = e => { if (e.key === 'Escape') cerrar(null); };
+    botones.forEach(b => { const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.clase || ''); el.textContent = b.texto;
+      el.onclick = () => { const v = typeof b.valor === 'function' ? b.valor(fondo) : b.valor; if (v !== undefined) cerrar(v); }; zona.appendChild(el); });
+    fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(null); });
+    document.addEventListener('keydown', tecla);
+    document.body.appendChild(fondo);
+    if (alAbrir) alAbrir(fondo);
+    const f = fondo.querySelector('input,textarea,select') || zona.lastElementChild; f && f.focus();
+  });
+}
+function registrarSW() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  }
+}
+
+{
+const K = 'adp_entrenador_v2';
+const vacio = () => ({ plantillas: {}, activa: null, trimestre: 1, evals: {}, enviados: {}, modif: {} });
+let S = almacen.leer(K) || vacio();
+const guardar = () => { if (!almacen.guardar(K, S)) aviso('No se ha podido guardar en este dispositivo'); };
+const app = document.getElementById('app');
+let desdeLista = false;
+const IC = {
+  atras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  enviar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>'
+};
+const P = () => S.plantillas[S.activa];
+const claveP = p => p.equipo.id + '|' + p.evaluador.id;
+const claveT = () => S.activa + '|' + P().temporada + '|T' + S.trimestre;
+const evals = () => (S.evals[claveT()] = S.evals[claveT()] || {});
+const hayEval = e => !!e && (contarValorados(e.v) > 0 || Object.keys(e.obs || {}).length > 0);
+const iniciales = n => n.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+
+function estadoJugador(jid) {
+  const n = contarValorados(evals()[jid]?.v);
+  if (n === 0) return '<span class="etq">Pendiente</span>';
+  if (n < INDICADORES.length) return `<span class="etq medio">${n}/${INDICADORES.length}</span>`;
+  return '<span class="etq ok">✓ Completo</span>';
+}
+
+/* ---------- carga de plantilla ---------- */
+function tieneValoraciones(k, jid) {
+  return Object.keys(S.evals).some(x => x.startsWith(k + '|') && hayEval(S.evals[x][jid]));
+}
+async function aplicarPlantilla(p) {
+  const k = claveP(p), prev = S.plantillas[k];
+  if (prev && prev.generada && p.generada && p.generada < prev.generada) {
+    const ok = await dialogo({ titulo: 'Mensaje antiguo', html: `<p>Este mensaje es del ${fechaES(p.generada)} y ya tienes cargada una plantilla más reciente (${fechaES(prev.generada)}). Si cargas la antigua puedes perder altas y cambios de jugadores. Pide el mensaje actual al director.</p>`,
+      botones: [{ texto: 'Cargar igualmente', valor: true }, { texto: 'No cargar', valor: false, clase: 'prim' }] });
+    if (!ok) return false;
+  }
+  /* quien sale de la plantilla pero ya tiene valoraciones NO se pierde: pasa a «fuera de plantilla» y sigue en el CSV */
+  p.retirados = [];
+  if (prev) {
+    const ahora = new Set(p.jugadores.map(j => j.id));
+    [...prev.jugadores, ...(prev.retirados || [])].forEach(j => { if (!ahora.has(j.id) && tieneValoraciones(k, j.id) && !p.retirados.some(x => x.id === j.id)) p.retirados.push(j); });
+  }
+  let msg = `${p.equipo.nombre} cargado · ${p.jugadores.length} jugadores`;
+  if (prev) {
+    const antes = new Set(prev.jugadores.map(j => j.id));
+    const alta = p.jugadores.filter(j => !antes.has(j.id)).length, baja = prev.jugadores.filter(j => !ahora_(p, j)).length;
+    msg = `Plantilla de ${p.equipo.nombre} actualizada${alta ? ' · +' + alta : ''}${baja ? ' · −' + baja : ''}${p.retirados.length ? ` · ${p.retirados.length} fuera con valoraciones conservadas` : ''}`;
+  }
+  S.plantillas[k] = p; S.activa = k; guardar(); location.hash = ''; render(); aviso(msg); return true;
+}
+const ahora_ = (p, j) => p.jugadores.some(x => x.id === j.id);
+async function cargarDesdeTexto(t) {
+  let p; try { p = decodificarPlantilla(t); } catch (e) { aviso(e.message); return false; }
+  return aplicarPlantilla(p);
+}
+function leerArchivo(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => cargarDesdeTexto(r.result); r.readAsText(f); input.value = '';
+}
+function plantillaEjemplo() {
+  return { temporada: '2026/27', equipo: { id: 'DEMO', nombre: 'Equipo de ejemplo', modalidad: 'F8' }, evaluador: { id: 'E1', nombre: 'Entrenador/a de ejemplo' },
+    jugadores: Array.from({ length: 14 }, (_, i) => ({ id: 'X' + String(i + 1).padStart(4, '0'), nombre: 'Jugador/a ' + String(i + 1).padStart(2, '0'), mod: '', origen: '' })), generada: hoyISO() };
+}
+
+function vistaCarga(otro) {
+  app.innerHTML = `
+  <header class="banda"><div class="sup"><span>A.D. PLIEGO</span>${otro ? `<button class="icono-btn" id="volver" aria-label="Volver">${IC.atras}</button>` : ''}</div>
+    <h1>${otro ? 'Cargar otra plantilla' : 'Evaluación trimestral'}</h1><p>App del entrenador · Temporada 2026/27</p></header>
+  <main><div class="tarjeta vacio">
+    <h2>Carga tu plantilla</h2>
+    <p class="nota">El director deportivo te envía por WhatsApp un mensaje personal con un código que empieza por <b>ADP1.</b> Copia el mensaje entero y pégalo aquí. Cada entrenador tiene su propio mensaje: no uses el de tu compañero.</p>
+    <label for="codigo" class="nota" style="font-weight:600">Código de plantilla</label>
+    <textarea id="codigo" placeholder="Pega aquí el mensaje o el código ADP1…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <button class="btn prim ancho" id="cargar">Cargar plantilla</button>
+    <div class="o">o</div>
+    <label class="btn ancho" for="arch">Abrir archivo de plantilla</label>
+    <input type="file" id="arch" accept=".txt,.json,text/plain,application/json" hidden>
+    <p class="nota">Si entrenas a más de un equipo, carga una plantilla por equipo: podrás cambiar de uno a otro desde la app.</p>
+    <p class="nota">En iPhone: instala primero la app (botón Compartir → <i>Añadir a pantalla de inicio</i>), ábrela desde el icono y pega el código dentro de ella.</p>
+    ${otro ? '' : '<button class="enlace" id="ejemplo">Probar con un equipo de ejemplo</button>'}
+  </div></main>`;
+  app.querySelector('#cargar').onclick = () => cargarDesdeTexto(app.querySelector('#codigo').value);
+  app.querySelector('#arch').onchange = e => leerArchivo(e.target);
+  const ej = app.querySelector('#ejemplo'); if (ej) ej.onclick = () => aplicarPlantilla(plantillaEjemplo());
+  const v = app.querySelector('#volver'); if (v) v.onclick = () => render();
+}
+
+/* ---------- lista de jugadores ---------- */
+function filaJug(j) {
+  return `<li><button class="jug" data-j="${esc(j.id)}"><span class="ini">${esc(iniciales(j.nombre))}</span><span class="nom">${esc(j.nombre)}${j.origen ? `<small>${esc(j.origen)}</small>` : ''}</span>${estadoJugador(j.id)}<span class="chev">${IC.chev}</span></button></li>`;
+}
+function vistaLista() {
+  const p = P(), ev = evals(), total = p.jugadores.length;
+  const completos = p.jugadores.filter(j => contarValorados(ev[j.id]?.v) === INDICADORES.length).length;
+  const env = S.enviados[claveT()], mod = S.modif[claveT()];
+  const estadoEnvio = env ? (mod && mod > env ? 'Hay cambios sin enviar desde el ' + fechaES(env) : 'Enviado el ' + fechaES(env)) : 'Aún no enviado este trimestre';
+  const grupos = p.jugadores.some(j => j.mod) ? ['F8', 'F11'].map(m => ({ t: MODALIDAD[m], js: p.jugadores.filter(j => j.mod === m) })).filter(g => g.js.length) : [{ t: '', js: p.jugadores }];
+  const varias = Object.keys(S.plantillas).length > 1;
+  const retT = (p.retirados || []).filter(j => hayEval(ev[j.id]));
+  app.innerHTML = `
+  <header class="banda"><div class="sup"><span>A.D. PLIEGO · ${esc(p.temporada)}</span><button class="icono-btn" id="menu" aria-label="Más opciones">${IC.mas}</button></div>
+    <h1>${esc(p.equipo.nombre)}</h1><p>Evaluador/a: <b>${esc(p.evaluador.nombre)}</b></p>
+    ${varias ? '<button class="cambio" id="cambiar">Cambiar de equipo</button>' : ''}</header>
+  <main>
+    <div class="fila-tri"><strong>Trimestre</strong>
+      <div class="seg" role="group" aria-label="Trimestre">${[1, 2, 3].map(t => `<button data-t="${t}" aria-pressed="${S.trimestre === t}">${t}.º</button>`).join('')}</div></div>
+    <div class="progreso"><div class="nota"><b style="color:var(--tinta)">${completos} de ${total}</b> jugadores completos</div>
+      <div class="barra"><i style="width:${total ? completos / total * 100 : 0}%"></i></div></div>
+    ${grupos.map(g => `${g.t ? `<h2 class="grupo-t"><span>${g.t}</span><span>${g.js.length}</span></h2>` : ''}<ul class="lista">${g.js.map(filaJug).join('')}</ul>`).join('')}
+    ${retT.length ? `<h2 class="grupo-t"><span>Fuera de tu plantilla</span><span>${retT.length}</span></h2><p class="nota" style="margin:0 2px 8px">Ya no están en tu equipo, pero sus valoraciones se conservan y se envían en el CSV.</p><ul class="lista">${retT.map(filaJug).join('')}</ul>` : ''}
+  </main>
+  <div class="pie"><div class="in"><button class="btn amar ancho" id="enviar">${IC.enviar} Enviar CSV del ${S.trimestre}.º trimestre</button><span class="nota">${esc(estadoEnvio)}</span></div></div>`;
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.trimestre = +b.dataset.t; guardar(); render(); });
+  app.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { desdeLista = true; location.hash = 'j-' + b.dataset.j; });
+  app.querySelector('#enviar').onclick = enviar;
+  app.querySelector('#menu').onclick = menu;
+  const c = app.querySelector('#cambiar'); if (c) c.onclick = cambiarEquipo;
+}
+
+/* ---------- ficha de un jugador ---------- */
+function vistaJugador(jid) {
+  const p = P(), idx = p.jugadores.findIndex(j => j.id === jid);
+  const j = idx >= 0 ? p.jugadores[idx] : (p.retirados || []).find(x => x.id === jid);
+  if (!j) { location.hash = ''; return; }
+  const e = evals()[jid] || { v: {}, obs: {} };
+  const cuenta = () => `${contarValorados(e.v)}/${INDICADORES.length}`;
+  app.innerHTML = `
+  <div class="cab-j"><button class="icono-btn" id="atras" aria-label="Volver a la lista">${IC.atras}</button><h1>${esc(j.nombre)}</h1><span class="cuenta" id="cuenta">${cuenta()}</span></div>
+  <main style="padding-bottom:40px">
+    <p class="nota" style="margin:2px 0 6px">${S.trimestre}.º trimestre${j.mod ? ' · Portero ' + MODALIDAD[j.mod] : ''} · Marca una sola casilla por indicador</p>
+    <div class="leyenda">${[1, 2, 3, 4].map(n => `<span><b>${n}</b>${FICHA.escala[n]}</span>`).join('')}</div>
+    ${FICHA.areas.map(a => `<section class="area"><h2>${a.id}. ${esc(a.nombre)}</h2>
+      ${a.items.map(([id, nombre]) => { const o = e.obs?.[id] || ''; return `<div class="ind" data-i="${id}">
+        <div class="txt" id="t-${id}">${esc(nombre)}</div>
+        <div class="notas" role="radiogroup" aria-labelledby="t-${id}">
+          ${[1, 2, 3, 4].map(n => `<button role="radio" aria-checked="${+e.v?.[id] === n}" data-n="${n}" aria-label="${n} · ${FICHA.escala[n]}">${n}</button>`).join('')}
+          <button class="obs-b${o ? ' con' : ''}" aria-label="Observación" aria-expanded="${!!o}">${IC.nota}</button>
+        </div>
+        <textarea placeholder="Observación (opcional)" ${o ? '' : 'hidden'} aria-label="Observación: ${esc(nombre)}">${esc(o)}</textarea></div>`; }).join('')}
+    </section>`).join('')}
+    <div class="nav-j"><button class="btn" id="ant" ${idx <= 0 ? 'disabled' : ''}>${IC.atras} Anterior</button>
+      ${idx >= 0 && idx < p.jugadores.length - 1 ? '<button class="btn prim" id="sig">Siguiente jugador</button>' : '<button class="btn prim" id="fin">Volver a la lista</button>'}</div>
+  </main>`;
+  const clave = claveT();
+  const tocar = () => {
+    const ev = (S.evals[clave] = S.evals[clave] || {}); ev[jid] = e; e.fecha = hoyISO(); S.modif[clave] = new Date().toISOString(); guardar();
+    const c = app.querySelector('#cuenta'); if (c) c.textContent = cuenta();
+  };
+  app.querySelectorAll('.ind').forEach(fila => {
+    const id = fila.dataset.i, ta = fila.querySelector('textarea'), ob = fila.querySelector('.obs-b');
+    fila.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.n; e.v = e.v || {};
+      if (+e.v[id] === n) delete e.v[id]; else e.v[id] = n;
+      fila.querySelectorAll('[data-n]').forEach(x => x.setAttribute('aria-checked', +x.dataset.n === +e.v[id]));
+      tocar();
+    });
+    ob.onclick = () => { ta.hidden = !ta.hidden; ob.setAttribute('aria-expanded', !ta.hidden); if (!ta.hidden) ta.focus(); };
+    let h; ta.oninput = () => { clearTimeout(h); h = setTimeout(() => {
+      e.obs = e.obs || {}; const t = ta.value.trim(); if (t) e.obs[id] = t; else delete e.obs[id];
+      ob.classList.toggle('con', !!t); tocar(); }, 300); };
+    ta.onblur = () => ta.oninput();
+  });
+  const aLista = () => { if (desdeLista) { desdeLista = false; history.back(); } else location.hash = ''; };
+  app.querySelector('#atras').onclick = aLista;
+  const ir = d => { location.replace('#j-' + p.jugadores[idx + d].id); };
+  const a = app.querySelector('#ant'); if (a) a.onclick = () => ir(-1);
+  const s = app.querySelector('#sig'); if (s) s.onclick = () => ir(1);
+  const f = app.querySelector('#fin'); if (f) f.onclick = aLista;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- exportación ---------- */
+function generarCSV() {
+  const p = P(), ev = evals();
+  const filas = [...p.jugadores, ...(p.retirados || []).filter(j => hayEval(ev[j.id]))].map(j => {
+    const e = ev[j.id] || {};
+    const f = { temporada: p.temporada, trimestre: S.trimestre, equipo_id: p.equipo.id, equipo: p.equipo.nombre, evaluador_id: p.evaluador.id, evaluador: p.evaluador.nombre,
+      jugador_id: j.id, jugador: j.nombre, modalidad: j.mod || p.equipo.modalidad || '', fecha: e.fecha || '' };
+    INDICADORES.forEach(i => { f[i.id] = e.v?.[i.id] || ''; f['obs_' + i.id] = e.obs?.[i.id] || ''; });
+    return f;
+  });
+  return { csv: construirCSV(filas), nombre: `ADPliego_${slug(p.temporada)}_T${S.trimestre}_${slug(p.equipo.id)}_${slug(p.evaluador.nombre)}.csv` };
+}
+function marcarEnviado() { S.enviados[claveT()] = new Date().toISOString(); guardar(); render(); }
+async function enviar() {
+  const p = P(), ev = evals();
+  const incompletos = p.jugadores.filter(j => contarValorados(ev[j.id]?.v) < INDICADORES.length);
+  if (incompletos.length) {
+    const ok = await dialogo({ titulo: 'Hay jugadores sin completar',
+      html: `<p>${incompletos.length} de ${p.jugadores.length} jugadores no tienen las ${INDICADORES.length} valoraciones. Puedes enviar ahora y volver a enviar cuando termines: el director se queda siempre con tu último envío.</p>`,
+      botones: [{ texto: 'Seguir evaluando', valor: false }, { texto: 'Enviar igualmente', valor: true, clase: 'prim' }] });
+    if (!ok) return;
+  }
+  const { csv, nombre } = generarCSV();
+  const r = await compartirArchivo(nombre, csv, 'text/csv', `Evaluaciones ${p.equipo.nombre} · ${S.trimestre}.º trimestre ${p.temporada} · ${p.evaluador.nombre}`);
+  if (r === 'compartido') { marcarEnviado(); aviso('CSV compartido'); return; }
+  if (r === 'cancelado') return;
+  dialogo({ titulo: 'Enviar el CSV',
+    html: '<p>Este dispositivo no deja compartir el archivo directamente. Descárgalo y adjúntalo en WhatsApp como documento, o copia su contenido.</p>',
+    botones: [{ texto: 'Copiar contenido', valor: () => { copiarTexto(csv).then(ok => { aviso(ok ? 'Contenido copiado' : 'No se pudo copiar'); if (ok) marcarEnviado(); }); return true; } },
+      { texto: 'Descargar CSV', clase: 'prim', valor: () => { descargar(nombre, csv, 'text/csv;charset=utf-8'); marcarEnviado(); return true; } }] });
+}
+function recuperarCSV(texto) {
+  const p = P(), { datos } = parsearCSV(texto); let n = 0, ajenas = 0;
+  datos.forEach(f => {
+    if (f.equipo_id !== p.equipo.id || f.evaluador_id !== p.evaluador.id || f.temporada !== p.temporada) { ajenas++; return; }
+    const tri = parseInt(f.trimestre, 10); if (![1, 2, 3].includes(tri) || !f.jugador_id) return;
+    const v = {}, obs = {};
+    INDICADORES.forEach(i => { const x = parseInt(f[i.id.toLowerCase()], 10); if (x >= 1 && x <= 4) v[i.id] = x; const o = f['obs_' + i.id.toLowerCase()]; if (o) obs[i.id] = o; });
+    if (!Object.keys(v).length && !Object.keys(obs).length) return;
+    const clave = `${S.activa}|${p.temporada}|T${tri}`, ev = (S.evals[clave] = S.evals[clave] || {}), actual = ev[f.jugador_id];
+    if (actual && contarValorados(actual.v) >= Object.keys(v).length) return;   // nunca se pisa lo que ya hay si está más completo
+    ev[f.jugador_id] = { v, obs, fecha: normFecha(f.fecha) || hoyISO() }; n++;
+    if (!p.jugadores.some(j => j.id === f.jugador_id) && !(p.retirados || []).some(j => j.id === f.jugador_id))
+      (p.retirados = p.retirados || []).push({ id: f.jugador_id, nombre: f.jugador || f.jugador_id, mod: p.equipo.id === ID_PORTEROS ? f.modalidad : '', origen: '' });
+  });
+  guardar(); render(); aviso(n ? `${n} valoraciones recuperadas` : ajenas ? 'Ese CSV es de otro equipo, entrenador o temporada' : 'No había nada nuevo que recuperar');
+}
+function cambiarEquipo() {
+  const ks = Object.keys(S.plantillas);
+  dialogo({ titulo: 'Cambiar de equipo', html: `<div class="menu-l">${ks.map(k => { const p = S.plantillas[k];
+      return `<button class="btn${k === S.activa ? ' prim' : ''}" data-k="${esc(k)}">${esc(p.equipo.nombre)} · ${esc(p.evaluador.nombre)}</button>`; }).join('')}</div>`,
+    botones: [{ texto: 'Cerrar', valor: null }],
+    alAbrir: f => f.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { S.activa = b.dataset.k; guardar(); f.querySelector('.modal-botones .btn').click(); location.hash = ''; render(); }) });
+}
+function menu() {
+  const p = P();
+  dialogo({ titulo: 'Opciones', html: `<div class="menu-l">
+      <button class="btn" data-a="plantilla">Actualizar plantilla o añadir otro equipo</button>
+      ${Object.keys(S.plantillas).length > 1 ? '<button class="btn" data-a="cambiar">Cambiar de equipo</button>' : ''}
+      <button class="btn" data-a="descargar">Descargar CSV del ${S.trimestre}.º trimestre</button>
+      <button class="btn" data-a="copiar">Copiar CSV del ${S.trimestre}.º trimestre</button>
+      <button class="btn" data-a="recuperar">Recuperar valoraciones desde un CSV enviado</button>
+      <button class="btn peligro" data-a="quitar">Quitar ${esc(p.equipo.nombre)} de este móvil</button></div>
+      <p class="nota">Plantilla del ${fechaES(p.generada)} · ${p.jugadores.length} jugadores · evaluador/a ${esc(p.evaluador.nombre)}. Los datos se guardan solo en este móvil hasta que envías el CSV.</p>`,
+    botones: [{ texto: 'Cerrar', valor: null }],
+    alAbrir: f => f.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { f.querySelector('.modal-botones .btn').click(); accionMenu(b.dataset.a); }) });
+}
+async function accionMenu(a) {
+  if (a === 'plantilla') vistaCarga(true);
+  if (a === 'cambiar') cambiarEquipo();
+  if (a === 'descargar') { const { csv, nombre } = generarCSV(); descargar(nombre, csv, 'text/csv;charset=utf-8'); }
+  if (a === 'copiar') { const { csv } = generarCSV(); aviso(await copiarTexto(csv) ? 'CSV copiado' : 'No se pudo copiar'); }
+  if (a === 'recuperar') {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,text/csv,text/plain';
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => recuperarCSV(r.result); r.readAsText(f, 'utf-8'); };
+    inp.click();
+  }
+  if (a === 'quitar') {
+    const p = P();
+    const sinEnviar = Object.keys(S.modif).some(x => x.startsWith(S.activa + '|') && (!S.enviados[x] || S.modif[x] > S.enviados[x]));
+    const ok = await dialogo({ titulo: `¿Quitar ${p.equipo.nombre}?`, html: `<p>${sinEnviar ? '<b>Hay valoraciones sin enviar.</b> ' : ''}Se borrarán de este móvil la plantilla y las valoraciones de este equipo. Asegúrate de haber enviado el CSV antes.</p>`,
+      botones: [{ texto: 'Cancelar', valor: false }, { texto: 'Quitar', valor: true, clase: 'prim' }] });
+    if (!ok) return;
+    const k = S.activa; delete S.plantillas[k];
+    Object.keys(S.evals).forEach(x => { if (x.startsWith(k + '|')) delete S.evals[x]; });
+    S.activa = Object.keys(S.plantillas)[0] || null; guardar(); location.hash = ''; render();
+  }
+}
+
+/* ---------- enrutado ---------- */
+function render() {
+  if (!S.activa || !P()) return vistaCarga(false);
+  const m = /^#j-(.+)$/.exec(location.hash);
+  if (m) vistaJugador(decodeURIComponent(m[1])); else vistaLista();
+}
+window.addEventListener('hashchange', render);
+const hp = /ADP1\.[A-Za-z0-9_-]+/.exec(decodeURIComponent(location.hash || ''));
+if (hp) { history.replaceState(null, '', location.pathname); cargarDesdeTexto(hp[0]); }
+else render();
+registrarSW();
+}
+</script>
+</body>
+</html>
